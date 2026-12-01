@@ -5,7 +5,15 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../editor/edit_document.dart';
 import 'capture_service.dart';
+
+/// "이 항목을 복사했다"는 알림. 같은 항목을 연달아 복사해도 새 객체라서 다시 알린다.
+class CopyNotice {
+  CopyNotice(this.itemId);
+
+  final int itemId;
+}
 
 /// 캡처 목록과 현재 모드를 들고 있다. 독과 홈 화면이 같은 것을 본다.
 ///
@@ -30,6 +38,12 @@ class CaptureController extends ChangeNotifier {
   int _nextId = 1;
   Future<void> _writing = Future.value();
 
+  /// 편집기를 열어 달라는 요청을 받는 곳 (홈 화면).
+  ValueChanged<CaptureItem>? onEditRequested;
+
+  /// 화면 밖에서 일어난 복사(편집 완료)를 썸네일의 체크로 알린다.
+  final copied = ValueNotifier<CopyNotice?>(null);
+
   /// 최신 캡처가 앞에 온다.
   List<CaptureItem> get items => List.unmodifiable(_items);
   CaptureShape get shape => _shape;
@@ -48,7 +62,10 @@ class CaptureController extends ChangeNotifier {
       for (final raw in (json['items'] as List<Object?>? ?? const [])) {
         try {
           final item = CaptureItem.fromJson((raw! as Map).cast<String, Object?>());
-          if (File(item.path).existsSync() && File(item.previewPath).existsSync()) loaded.add(item);
+          if (!File(item.path).existsSync() || !File(item.previewPath).existsSync()) continue;
+          // 원본이 사라진 편집 항목은 지금 결과를 원본으로 삼는다.
+          final original = item.original;
+          loaded.add(original == null || File(original.path).existsSync() ? item : _withoutEdit(item, item.path, item.width, item.height));
         } catch (_) {
           // 깨진 항목은 건너뛴다.
         }
@@ -93,13 +110,15 @@ class CaptureController extends ChangeNotifier {
     }
     _busy = true;
     notifyListeners();
+    CaptureItem? toEdit;
     try {
       final result = await _service.captureRegion(shape: _shape);
       if (_permissionDenied) _permissionDenied = false;
       if (result == null) return;
       // 화면 전체는 일회성 동작이라 다음 모드로 기억하지 않는다.
       if (result.shape != CaptureShape.screen) _shape = result.shape;
-      _add(result);
+      final item = _add(result);
+      if (result.action == CaptureAction.edit && item.kind == CaptureKind.image) toEdit = item;
     } on CapturePermissionDenied {
       _permissionDenied = true;
       // 처음이면 시스템 권한 창이 뜬다. 이미 거부했다면 아무 일도 없으니 배너가 설정으로 안내한다.
@@ -111,9 +130,10 @@ class CaptureController extends ChangeNotifier {
       _busy = false;
       notifyListeners();
     }
+    if (toEdit != null) requestEdit(toEdit);
   }
 
-  void _add(CaptureResult result) {
+  CaptureItem _add(CaptureResult result) {
     final id = _nextId++;
     storeDir.createSync(recursive: true);
     final String path;
@@ -128,9 +148,7 @@ class CaptureController extends ChangeNotifier {
       previewPath = '${storeDir.path}${Platform.pathSeparator}$id.thumb.png';
       File(previewPath).writeAsBytesSync(result.png);
     }
-    _items.insert(
-      0,
-      CaptureItem(
+    final item = CaptureItem(
         id: id,
         kind: result.kind,
         path: path,
@@ -141,13 +159,78 @@ class CaptureController extends ChangeNotifier {
         createdAt: DateTime.now(),
         duration: result.durationMs == null ? null : Duration(milliseconds: result.durationMs!),
         savedPath: result.kind == CaptureKind.image ? result.savedPath : null,
-      ),
     );
+    _items.insert(0, item);
     while (_items.length > maxItems) {
       _discard(_items.removeLast());
     }
     _persist();
+    return item;
   }
+
+  CaptureItem? itemById(int id) => _items.where((i) => i.id == id).firstOrNull;
+
+  void requestEdit(CaptureItem item) => onEditRequested?.call(item);
+
+  void announceCopied(int id) => copied.value = CopyNotice(id);
+
+  /// 편집 결과 [png]를 항목의 내용으로 삼는다. 원본은 남겨 두어 다시 고치거나 되돌릴 수 있다.
+  /// 사용자 폴더에 저장했던 파일은 건드리지 않는다. 항목이 이미 없으면 null.
+  CaptureItem? applyEdit(int id, EditDocument document, Uint8List png, {required int width, required int height}) {
+    final index = _items.indexWhere((i) => i.id == id);
+    if (index < 0) return null;
+    final old = _items[index];
+    final revision = old.revision + 1;
+    storeDir.createSync(recursive: true);
+    final path = '${storeDir.path}${Platform.pathSeparator}$id.v$revision.png';
+    File(path).writeAsBytesSync(png);
+    final original = old.original ?? OriginalImage(path: old.path, width: old.width, height: old.height);
+    final next = CaptureItem(
+      id: id,
+      kind: old.kind,
+      path: path,
+      previewPath: path,
+      width: width,
+      height: height,
+      shape: old.shape,
+      createdAt: old.createdAt,
+      original: original,
+      edit: document,
+      revision: revision,
+    );
+    _items[index] = next;
+    if (old.path != original.path) _deleteLater({old.path});
+    _persist();
+    notifyListeners();
+    return next;
+  }
+
+  /// 편집을 버리고 원본으로 되돌린다. 항목이 이미 없으면 null.
+  CaptureItem? revertEdit(int id) {
+    final index = _items.indexWhere((i) => i.id == id);
+    if (index < 0) return null;
+    final old = _items[index];
+    final original = old.original;
+    if (original == null) return old;
+    final next = _withoutEdit(old, original.path, original.width, original.height);
+    _items[index] = next;
+    _deleteLater({old.path});
+    _persist();
+    notifyListeners();
+    return next;
+  }
+
+  static CaptureItem _withoutEdit(CaptureItem item, String path, int width, int height) => CaptureItem(
+        id: item.id,
+        kind: item.kind,
+        path: path,
+        previewPath: path,
+        width: width,
+        height: height,
+        shape: item.shape,
+        createdAt: item.createdAt,
+        revision: item.revision,
+      );
 
   /// 디버그 빌드 전용: README 데모에서 방금 캡처한 것처럼 PNG 한 장을 목록에 올린다.
   void addDemoImage(Uint8List png, {required int width, required int height, CaptureShape shape = CaptureShape.rect}) {
@@ -155,6 +238,11 @@ class CaptureController extends ChangeNotifier {
     _add(CaptureResult(action: CaptureAction.copy, shape: shape, png: png, width: width, height: height));
     notifyListeners();
   }
+
+  /// 항목을 만들지 않고 메모리의 PNG를 바로 복사·저장한다 (편집기).
+  Future<void> copyPng(Uint8List png) => _service.copyImage(png);
+
+  Future<String?> savePng(Uint8List png) => _service.saveImage(png);
 
   Future<void> copy(CaptureItem item) async {
     if (item.kind == CaptureKind.image) {
@@ -173,8 +261,10 @@ class CaptureController extends ChangeNotifier {
   }
 
   void remove(CaptureItem item) {
-    if (!_items.remove(item)) return;
-    _discard(item);
+    // 편집하면 항목 객체가 바뀌므로 번호로 찾는다.
+    final index = _items.indexWhere((i) => i.id == item.id);
+    if (index < 0) return;
+    _discard(_items.removeAt(index));
     _persist();
     notifyListeners();
   }
@@ -187,9 +277,10 @@ class CaptureController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// 항목의 파일을 잠시 뒤에 지운다 (방금 끌어간 파일을 다른 앱이 복사 중일 수 있다).
-  void _discard(CaptureItem item) {
-    final paths = {item.path, item.previewPath};
+  void _discard(CaptureItem item) => _deleteLater({item.path, item.previewPath, ?item.original?.path});
+
+  /// 파일을 잠시 뒤에 지운다 (방금 끌어간 파일을 다른 앱이 복사 중일 수 있다).
+  void _deleteLater(Set<String> paths) {
     Timer(deleteDelay, () {
       for (final p in paths) {
         try {

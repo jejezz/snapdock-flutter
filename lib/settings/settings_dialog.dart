@@ -214,6 +214,12 @@ class _SettingsDialogState extends State<_SettingsDialog> {
               value: settings.hideInTray,
               onChanged: settings.setHideInTray,
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.settingsCopyOnDone),
+              value: settings.copyOnDone,
+              onChanged: settings.setCopyOnDone,
+            ),
           ],
         ),
       _Section.shortcuts => Column(

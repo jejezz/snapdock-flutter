@@ -427,4 +427,49 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get homeDockIntro =>
       'Shrink to the dock and Snapdock becomes a small bar that stays on top of your windows and collects your captures. Click a thumbnail to copy it, or drag it into any app.';
+
+  @override
+  String get thumbEdit => 'Edit…';
+
+  @override
+  String get thumbRevert => 'Revert to original';
+
+  @override
+  String get editorTitle => 'Edit';
+
+  @override
+  String get editorDone => 'Done';
+
+  @override
+  String get editorBack => 'Back';
+
+  @override
+  String get editorUndo => 'Undo';
+
+  @override
+  String get editorRedo => 'Redo';
+
+  @override
+  String get editorRotateLeft => 'Rotate left';
+
+  @override
+  String get editorRotateRight => 'Rotate right';
+
+  @override
+  String get editorFlipHorizontal => 'Flip horizontally';
+
+  @override
+  String get editorFlipVertical => 'Flip vertically';
+
+  @override
+  String get editorDiscardTitle => 'Discard changes?';
+
+  @override
+  String get editorDiscardBody => 'Edits you haven\'t finished will be lost.';
+
+  @override
+  String get editorDiscardConfirm => 'Discard';
+
+  @override
+  String get settingsCopyOnDone => 'Copy to clipboard when you finish editing';
 }

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_drag_out/flutter_drag_out.dart';
 
@@ -18,6 +19,7 @@ class CaptureThumb extends StatefulWidget {
     required this.item,
     required this.width,
     this.onHint,
+    this.showEditButton = false,
   });
 
   final CaptureController controller;
@@ -26,6 +28,9 @@ class CaptureThumb extends StatefulWidget {
 
   /// 주면 올려 둔 것의 설명을 툴팁 대신 이쪽으로 보낸다 (독처럼 툴팁이 창 밖으로 못 나가는 곳).
   final ValueChanged<String?>? onHint;
+
+  /// 올렸을 때 왼쪽 위에 연필 단추를 보일지. 독의 작은 썸네일에는 두지 않는다.
+  final bool showEditButton;
 
   @override
   State<CaptureThumb> createState() => _CaptureThumbState();
@@ -36,8 +41,36 @@ class _CaptureThumbState extends State<CaptureThumb> {
   bool _copied = false;
   Timer? _copiedTimer;
 
+  /// 마지막으로 누른 때. 두 번 클릭을 직접 알아낸다 — `onDoubleTap`을 쓰면 한 번 클릭의 복사가 늦어진다.
+  DateTime? _lastTap;
+
+  bool get _editable => widget.item.kind == CaptureKind.image;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.copied.addListener(_onCopiedElsewhere);
+  }
+
+  void _onCopiedElsewhere() {
+    if (widget.controller.copied.value?.itemId == widget.item.id) _flashCheck();
+  }
+
+  void _onTap() {
+    final now = DateTime.now();
+    final last = _lastTap;
+    _lastTap = now;
+    if (_editable && last != null && now.difference(last) < kDoubleTapTimeout) {
+      _lastTap = null;
+      widget.controller.requestEdit(widget.item);
+    } else {
+      _copy();
+    }
+  }
+
   @override
   void dispose() {
+    widget.controller.copied.removeListener(_onCopiedElsewhere);
     _copiedTimer?.cancel();
     super.dispose();
   }
@@ -73,15 +106,21 @@ class _CaptureThumbState extends State<CaptureThumb> {
       ),
       items: [
         PopupMenuItem(value: 'copy', child: Text(l10n.thumbCopy)),
+        if (_editable) PopupMenuItem(value: 'edit', child: Text(l10n.thumbEdit)),
         PopupMenuItem(value: 'save', child: Text(l10n.thumbSave)),
+        if (widget.item.isEdited) PopupMenuItem(value: 'revert', child: Text(l10n.thumbRevert)),
         PopupMenuItem(value: 'remove', child: Text(l10n.thumbRemove)),
       ],
     );
     switch (choice) {
       case 'copy':
         await _copy();
+      case 'edit':
+        widget.controller.requestEdit(widget.item);
       case 'save':
         await _save();
+      case 'revert':
+        widget.controller.revertEdit(widget.item.id);
       case 'remove':
         widget.controller.remove(widget.item);
     }
@@ -138,7 +177,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
       },
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTap: _copy,
+        onTap: _onTap,
         onSecondaryTapDown: (d) => _showMenu(d.globalPosition),
         child: SizedBox(
           width: widget.width,
@@ -181,6 +220,16 @@ class _CaptureThumbState extends State<CaptureThumb> {
                     ),
                   ),
                 ),
+              if (_hover && _editable && widget.showEditButton)
+                Positioned(
+                  top: -6,
+                  left: -6,
+                  child: _Badge(
+                    icon: Icons.edit_rounded,
+                    tooltip: l10n.thumbEdit,
+                    onTap: () => widget.controller.requestEdit(widget.item),
+                  ),
+                ),
               if (_hover)
                 Positioned(
                   top: -6,
@@ -190,22 +239,9 @@ class _CaptureThumbState extends State<CaptureThumb> {
                     onExit: (_) => widget.onHint?.call(
                       widget.onHint == null ? null : l10n.thumbCopy,
                     ),
-                    child: GestureDetector(
+                    child: _Badge(
+                      icon: Icons.close_rounded,
                       onTap: () => widget.controller.remove(widget.item),
-                      child: Container(
-                        width: 16,
-                        height: 16,
-                        decoration: BoxDecoration(
-                          color: scheme.surface,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: scheme.outline),
-                        ),
-                        child: Icon(
-                          Icons.close_rounded,
-                          size: 11,
-                          color: scheme.onSurface,
-                        ),
-                      ),
                     ),
                   ),
                 ),
@@ -214,6 +250,35 @@ class _CaptureThumbState extends State<CaptureThumb> {
         ),
       ),
     );
+  }
+}
+
+/// 썸네일 모서리의 작은 둥근 단추 (✕, 연필).
+class _Badge extends StatelessWidget {
+  const _Badge({required this.icon, required this.onTap, this.tooltip});
+
+  final IconData icon;
+  final VoidCallback onTap;
+  final String? tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final badge = GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 16,
+        height: 16,
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          shape: BoxShape.circle,
+          border: Border.all(color: scheme.outline),
+        ),
+        child: Icon(icon, size: 11, color: scheme.onSurface),
+      ),
+    );
+    final message = tooltip;
+    return message == null ? badge : Tooltip(message: message, child: badge);
   }
 }
 

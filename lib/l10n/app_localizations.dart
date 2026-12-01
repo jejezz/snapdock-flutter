@@ -841,6 +841,96 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'독으로 줄이면 창이 항상 위에 뜨는\n작은 막대가 되어 캡처가 쌓입니다.\n썸네일을 누르면 복사되고,\n다른 앱으로 끌어다 놓을 수도 있습니다.'**
   String get homeDockIntro;
+
+  /// No description provided for @thumbEdit.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집…'**
+  String get thumbEdit;
+
+  /// No description provided for @thumbRevert.
+  ///
+  /// In ko, this message translates to:
+  /// **'원본으로 되돌리기'**
+  String get thumbRevert;
+
+  /// No description provided for @editorTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집'**
+  String get editorTitle;
+
+  /// No description provided for @editorDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료'**
+  String get editorDone;
+
+  /// No description provided for @editorBack.
+  ///
+  /// In ko, this message translates to:
+  /// **'뒤로'**
+  String get editorBack;
+
+  /// No description provided for @editorUndo.
+  ///
+  /// In ko, this message translates to:
+  /// **'실행 취소'**
+  String get editorUndo;
+
+  /// No description provided for @editorRedo.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 실행'**
+  String get editorRedo;
+
+  /// No description provided for @editorRotateLeft.
+  ///
+  /// In ko, this message translates to:
+  /// **'왼쪽으로 회전'**
+  String get editorRotateLeft;
+
+  /// No description provided for @editorRotateRight.
+  ///
+  /// In ko, this message translates to:
+  /// **'오른쪽으로 회전'**
+  String get editorRotateRight;
+
+  /// No description provided for @editorFlipHorizontal.
+  ///
+  /// In ko, this message translates to:
+  /// **'좌우 반전'**
+  String get editorFlipHorizontal;
+
+  /// No description provided for @editorFlipVertical.
+  ///
+  /// In ko, this message translates to:
+  /// **'상하 반전'**
+  String get editorFlipVertical;
+
+  /// No description provided for @editorDiscardTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'변경을 버릴까요?'**
+  String get editorDiscardTitle;
+
+  /// No description provided for @editorDiscardBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료하지 않은 편집 내용이 사라집니다.'**
+  String get editorDiscardBody;
+
+  /// No description provided for @editorDiscardConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'버리기'**
+  String get editorDiscardConfirm;
+
+  /// No description provided for @settingsCopyOnDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집을 완료하면 클립보드에 복사'**
+  String get settingsCopyOnDone;
 }
 
 class _AppLocalizationsDelegate

@@ -66,6 +66,14 @@ const char* KindName(Kind k) {
   }
 }
 
+const char* ActionName(Action a) {
+  switch (a) {
+    case Action::kSave: return "save";
+    case Action::kEdit: return "edit";
+    default: return "copy";
+  }
+}
+
 // ---------------------------------------------------------------- 클립보드
 
 HGLOBAL AllocCopy(const void* data, size_t size) {
@@ -308,15 +316,16 @@ class Handler {
 
   static void ReplyImage(HWND window, const ImageOutcome& image, Result& result) {
     EncodableMap map;
-    map[EncodableValue("action")] = EncodableValue(image.action == Action::kCopy ? "copy" : "save");
+    map[EncodableValue("action")] = EncodableValue(ActionName(image.action));
     map[EncodableValue("shape")] = EncodableValue(ShapeName(image.shape));
     map[EncodableValue("kind")] = EncodableValue("image");
     map[EncodableValue("png")] = EncodableValue(image.png);
     map[EncodableValue("width")] = EncodableValue(image.width);
     map[EncodableValue("height")] = EncodableValue(image.height);
+    // 편집은 복사도 저장도 하지 않고 PNG만 넘긴다. 편집기가 이어받는다.
     if (image.action == Action::kCopy) {
       CopyImage(window, image.png);
-    } else {
+    } else if (image.action == Action::kSave) {
       std::wstring path = SavePng(image.png);
       if (!path.empty()) map[EncodableValue("path")] = EncodableValue(ToUtf8(path));
     }

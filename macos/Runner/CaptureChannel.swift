@@ -123,6 +123,8 @@ enum CaptureChannel {
           copyToPasteboard(outcome.png)
         case .save:
           if let path = savePNG(outcome.png) { map["path"] = path }
+        case .edit:
+          break // 복사도 저장도 하지 않는다. 편집기가 PNG를 이어받는다.
         }
       } else {
         map["path"] = outcome.path

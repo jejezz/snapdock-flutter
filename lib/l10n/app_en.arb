@@ -210,5 +210,20 @@
   "shapeRect": "Rectangle",
   "shapeCircle": "Circle",
   "shapeWindow": "Window",
-  "homeDockIntro": "Shrink to the dock and Snapdock becomes a small bar that stays on top of your windows and collects your captures. Click a thumbnail to copy it, or drag it into any app."
+  "homeDockIntro": "Shrink to the dock and Snapdock becomes a small bar that stays on top of your windows and collects your captures. Click a thumbnail to copy it, or drag it into any app.",
+  "thumbEdit": "Edit…",
+  "thumbRevert": "Revert to original",
+  "editorTitle": "Edit",
+  "editorDone": "Done",
+  "editorBack": "Back",
+  "editorUndo": "Undo",
+  "editorRedo": "Redo",
+  "editorRotateLeft": "Rotate left",
+  "editorRotateRight": "Rotate right",
+  "editorFlipHorizontal": "Flip horizontally",
+  "editorFlipVertical": "Flip vertically",
+  "editorDiscardTitle": "Discard changes?",
+  "editorDiscardBody": "Edits you haven't finished will be lost.",
+  "editorDiscardConfirm": "Discard",
+  "settingsCopyOnDone": "Copy to clipboard when you finish editing"
 }

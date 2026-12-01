@@ -121,6 +121,28 @@ abstract final class DockWindow {
     await windowManager.setBounds(null, position: next, size: size);
   }
 
+  /// 독의 위쪽 가운데를 물리 픽셀(macOS는 논리 좌표)로 기억한다. [restorePosition]으로 되돌린다.
+  static Future<Offset> savePosition() async {
+    final position = await windowManager.getPosition();
+    final size = await windowManager.getSize();
+    final dpr = Platform.isWindows ? windowManager.getDevicePixelRatio() : 1.0;
+    return Offset((position.dx + size.width / 2) * dpr, position.dy * dpr);
+  }
+
+  /// 논리 크기 [size]인 독을 [savePosition]으로 기억한 자리에 다시 놓는다.
+  static Future<void> restorePosition(Offset topCenter, Size size) async {
+    // Windows에서 배율이 다른 모니터로 옮기면 배율이 바뀌므로 바뀐 값으로 한 번 더 놓는다.
+    for (var i = 0; i < 2; i++) {
+      final dpr = Platform.isWindows ? windowManager.getDevicePixelRatio() : 1.0;
+      await windowManager.setBounds(
+        Rect.fromLTWH(topCenter.dx / dpr - size.width / 2, topCenter.dy / dpr, size.width, size.height),
+      );
+      if (!Platform.isWindows) return;
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      if ((windowManager.getDevicePixelRatio() - dpr).abs() < 0.01) return;
+    }
+  }
+
   static Future<void> exit() async {
     if (Platform.isWindows) {
       await _channel.invokeMethod('setRoundedCorners', {'rounded': true});

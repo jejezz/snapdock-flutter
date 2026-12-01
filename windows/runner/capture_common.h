@@ -19,7 +19,7 @@ namespace snapdock {
 
 enum class Kind { kImage, kVideo, kGif };
 enum class Shape { kRect, kCircle, kWindow, kScreen };
-enum class Action { kCopy, kSave };
+enum class Action { kCopy, kSave, kEdit };
 
 constexpr int kVideoFps = 30;
 constexpr int kGifFps = 10;

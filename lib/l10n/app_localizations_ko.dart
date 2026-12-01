@@ -416,4 +416,49 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get homeDockIntro =>
       '독으로 줄이면 창이 항상 위에 뜨는\n작은 막대가 되어 캡처가 쌓입니다.\n썸네일을 누르면 복사되고,\n다른 앱으로 끌어다 놓을 수도 있습니다.';
+
+  @override
+  String get thumbEdit => '편집…';
+
+  @override
+  String get thumbRevert => '원본으로 되돌리기';
+
+  @override
+  String get editorTitle => '편집';
+
+  @override
+  String get editorDone => '완료';
+
+  @override
+  String get editorBack => '뒤로';
+
+  @override
+  String get editorUndo => '실행 취소';
+
+  @override
+  String get editorRedo => '다시 실행';
+
+  @override
+  String get editorRotateLeft => '왼쪽으로 회전';
+
+  @override
+  String get editorRotateRight => '오른쪽으로 회전';
+
+  @override
+  String get editorFlipHorizontal => '좌우 반전';
+
+  @override
+  String get editorFlipVertical => '상하 반전';
+
+  @override
+  String get editorDiscardTitle => '변경을 버릴까요?';
+
+  @override
+  String get editorDiscardBody => '완료하지 않은 편집 내용이 사라집니다.';
+
+  @override
+  String get editorDiscardConfirm => '버리기';
+
+  @override
+  String get settingsCopyOnDone => '편집을 완료하면 클립보드에 복사';
 }

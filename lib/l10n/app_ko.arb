@@ -234,5 +234,20 @@
   "shapeRect": "사각형",
   "shapeCircle": "원형",
   "shapeWindow": "창",
-  "homeDockIntro": "독으로 줄이면 창이 항상 위에 뜨는\n작은 막대가 되어 캡처가 쌓입니다.\n썸네일을 누르면 복사되고,\n다른 앱으로 끌어다 놓을 수도 있습니다."
+  "homeDockIntro": "독으로 줄이면 창이 항상 위에 뜨는\n작은 막대가 되어 캡처가 쌓입니다.\n썸네일을 누르면 복사되고,\n다른 앱으로 끌어다 놓을 수도 있습니다.",
+  "thumbEdit": "편집…",
+  "thumbRevert": "원본으로 되돌리기",
+  "editorTitle": "편집",
+  "editorDone": "완료",
+  "editorBack": "뒤로",
+  "editorUndo": "실행 취소",
+  "editorRedo": "다시 실행",
+  "editorRotateLeft": "왼쪽으로 회전",
+  "editorRotateRight": "오른쪽으로 회전",
+  "editorFlipHorizontal": "좌우 반전",
+  "editorFlipVertical": "상하 반전",
+  "editorDiscardTitle": "변경을 버릴까요?",
+  "editorDiscardBody": "완료하지 않은 편집 내용이 사라집니다.",
+  "editorDiscardConfirm": "버리기",
+  "settingsCopyOnDone": "편집을 완료하면 클립보드에 복사"
 }

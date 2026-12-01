@@ -21,6 +21,7 @@ class CaptureSettings extends ChangeNotifier {
   static const _kDockCollapsed = 'dock_collapsed';
   static const _kHideInTray = 'hide_in_tray';
   static const _kEmbedMetadata = 'embed_metadata';
+  static const _kCopyOnDone = 'editor_copy_on_done';
 
   final SharedPreferences _prefs;
   final CaptureService _service;
@@ -58,6 +59,14 @@ class CaptureSettings extends ChangeNotifier {
   Future<void> setEmbedMetadata(bool value) async {
     await _prefs.setBool(_kEmbedMetadata, value);
     await apply();
+    notifyListeners();
+  }
+
+  /// 편집기에서 "완료"를 누르면 결과를 클립보드에도 복사하는가.
+  bool get copyOnDone => _prefs.getBool(_kCopyOnDone) ?? true;
+
+  Future<void> setCopyOnDone(bool value) async {
+    await _prefs.setBool(_kCopyOnDone, value);
     notifyListeners();
   }
 
