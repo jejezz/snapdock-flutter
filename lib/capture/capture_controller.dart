@@ -38,8 +38,8 @@ class CaptureController extends ChangeNotifier {
   int _nextId = 1;
   Future<void> _writing = Future.value();
 
-  /// 편집기를 열어 달라는 요청을 받는 곳 (홈 화면).
-  ValueChanged<CaptureItem>? onEditRequested;
+  /// 항목을 열어(편집기·플레이어) 달라는 요청을 받는 곳 (홈 화면).
+  ValueChanged<CaptureItem>? onOpenRequested;
 
   /// 화면 밖에서 일어난 복사(편집 완료)를 썸네일의 체크로 알린다.
   final copied = ValueNotifier<CopyNotice?>(null);
@@ -130,7 +130,7 @@ class CaptureController extends ChangeNotifier {
       _busy = false;
       notifyListeners();
     }
-    if (toEdit != null) requestEdit(toEdit);
+    if (toEdit != null) requestOpen(toEdit);
   }
 
   CaptureItem _add(CaptureResult result) {
@@ -170,7 +170,7 @@ class CaptureController extends ChangeNotifier {
 
   CaptureItem? itemById(int id) => _items.where((i) => i.id == id).firstOrNull;
 
-  void requestEdit(CaptureItem item) => onEditRequested?.call(item);
+  void requestOpen(CaptureItem item) => onOpenRequested?.call(item);
 
   void announceCopied(int id) => copied.value = CopyNotice(id);
 

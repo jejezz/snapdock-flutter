@@ -149,7 +149,7 @@ void main() {
       final service = _FakeService([_result(await _samplePng(), action: CaptureAction.edit)]);
       final controller = open(service);
       final requested = <int>[];
-      controller.onEditRequested = (item) {
+      controller.onOpenRequested = (item) {
         expect(controller.busy, isFalse);
         requested.add(item.id);
       };
