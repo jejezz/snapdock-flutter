@@ -592,4 +592,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String resizeBase(int width, int height) {
     return '100% = $width × $height';
   }
+
+  @override
+  String get editorZoomIn => 'Zoom in';
+
+  @override
+  String get editorZoomOut => 'Zoom out';
+
+  @override
+  String get editorZoomActual => 'Actual size (100%)';
+
+  @override
+  String get editorZoomFit => 'Fit';
+
+  @override
+  String get editorZoomFitTooltip => 'Fit to window';
 }

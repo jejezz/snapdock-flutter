@@ -264,5 +264,10 @@
   "resizeHeight": "Height",
   "resizeLockAspect": "Keep proportions",
   "resizeError": "Enter a number from 1 to 10000",
-  "resizeBase": "100% = {width} × {height}"
+  "resizeBase": "100% = {width} × {height}",
+  "editorZoomIn": "Zoom in",
+  "editorZoomOut": "Zoom out",
+  "editorZoomActual": "Actual size (100%)",
+  "editorZoomFit": "Fit",
+  "editorZoomFitTooltip": "Fit to window"
 }

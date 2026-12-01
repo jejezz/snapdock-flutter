@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -12,13 +13,17 @@ import 'annotation.dart';
 import 'edit_document.dart';
 import 'edit_render.dart';
 import 'editor_controller.dart';
+import 'editor_viewport.dart';
 
-/// 결과를 화면에 맞춰 가운데에 보여 주고, 마우스로 도형을 그리고 고치게 한다.
-/// 실제 픽셀보다 크게 늘리지는 않는다.
+/// 결과를 보여 주고, 마우스로 도형을 그리고 고치게 한다. 배율과 위치는 [viewport]가 정한다.
+///
+/// 휠은 옮기기(Shift는 가로), Ctrl(⌘)+휠과 두 손가락 벌리기는 확대·축소,
+/// 가운데 단추 끌기와 Space+끌기는 옮기기.
 class EditorCanvas extends StatefulWidget {
-  const EditorCanvas({super.key, required this.editor});
+  const EditorCanvas({super.key, required this.editor, required this.viewport});
 
   final EditorController editor;
+  final EditorViewport viewport;
 
   /// 화면에서의 크기(논리 픽셀): 도형을 잡는 여유, 앵커를 잡는 반지름, 끌기로 보는 거리.
   static const tolerance = 6.0;
@@ -30,21 +35,75 @@ class EditorCanvas extends StatefulWidget {
 }
 
 class _EditorCanvasState extends State<EditorCanvas> {
-  static const _padding = AppSpacing.lg;
+  /// 휠 한 칸(약 100)에 바뀌는 배율의 정도.
+  static const _wheelZoom = 0.0015;
 
   MouseCursor _cursor = SystemMouseCursors.basic;
   int? _pointer;
 
+  /// 그림을 끌어 옮기는 중인 포인터.
+  int? _panPointer;
+  bool _space = false;
+
+  /// 두 손가락 벌리기의 직전 배율.
+  double _pinch = 1;
+
   EditorController get editor => widget.editor;
+  EditorViewport get viewport => widget.viewport;
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    super.dispose();
+  }
+
+  /// Space를 누르고 있는 동안에는 손 모양으로 바꾼다. 키를 가로채지는 않는다.
+  bool _onKey(KeyEvent event) {
+    if (event.logicalKey == LogicalKeyboardKey.space && event is! KeyRepeatEvent) {
+      final down = event is KeyDownEvent;
+      if (down != _space) setState(() => _space = down);
+    }
+    return false;
+  }
+
+  /// 그림을 옮길 수 있을 때(Space)와 옮기는 중의 커서. 아니면 null.
+  MouseCursor? get _panCursor {
+    if (_panPointer == null && !_space) return null;
+    // Windows에는 손 모양(grab, grabbing) 커서가 없어 Flutter가 화살표로 바꾼다. 네 방향 화살표를 쓴다.
+    if (Platform.isWindows) return SystemMouseCursors.move;
+    return _panPointer != null ? SystemMouseCursors.grabbing : SystemMouseCursors.grab;
+  }
 
   /// 이미지가 화면의 어디에 얼마 크기로 놓이는가.
   ({double scale, Offset origin}) _layout(Size box) {
-    // 보여 주는 그림의 크기. 자르는 중의 editor.outputSize는 적용했을 때의 크기라 쓰면 안 된다.
-    final size = editor.preview.outputSize(editor.sourceSize);
-    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
-    final fit = math.min((box.width - _padding * 2) / size.width, (box.height - _padding * 2) / size.height);
-    final scale = math.max(math.min(1 / pixelRatio, fit), 0.001);
-    return (scale: scale, origin: Offset((box.width - size.width * scale) / 2, (box.height - size.height * scale) / 2));
+    viewport.measure(
+      box: box,
+      // 보여 주는 그림의 크기. 자르는 중의 editor.outputSize는 적용했을 때의 크기라 쓰면 안 된다.
+      image: editor.preview.outputSize(editor.sourceSize),
+      pixelRatio: MediaQuery.devicePixelRatioOf(context),
+    );
+    return (scale: viewport.scale, origin: viewport.origin);
+  }
+
+  void _onSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    GestureBinding.instance.pointerSignalResolver.register(event, (_) {
+      final keys = HardwareKeyboard.instance;
+      if (Platform.isMacOS ? keys.isMetaPressed : keys.isControlPressed) {
+        viewport.zoomBy(math.exp(-event.scrollDelta.dy * _wheelZoom), focus: event.localPosition);
+        return;
+      }
+      var delta = event.scrollDelta;
+      // 가로 휠이 없는 마우스는 Shift로 가로를 옮긴다.
+      if (keys.isShiftPressed && delta.dx == 0) delta = Offset(delta.dy, 0);
+      viewport.panBy(-delta);
+    });
   }
 
   Offset _toSource(Offset local, ({double scale, Offset origin}) layout) =>
@@ -84,7 +143,10 @@ class _EditorCanvasState extends State<EditorCanvas> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: viewport, builder: (context, _) => _buildCanvas(context));
+
+  Widget _buildCanvas(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return ColoredBox(
       color: scheme.surfaceContainerHighest,
@@ -93,12 +155,27 @@ class _EditorCanvasState extends State<EditorCanvas> {
           final layout = _layout(box.biggest);
           final crop = editor.cropDraft;
           final canvas = MouseRegion(
-            cursor: _cursor,
+            cursor: _panCursor ?? _cursor,
             onHover: (event) => _hover(event.localPosition, layout),
             child: Listener(
               behavior: HitTestBehavior.opaque,
+              onPointerSignal: _onSignal,
+              // 트랙패드: 두 손가락으로 옮기고 벌려서 확대한다.
+              onPointerPanZoomStart: (_) => _pinch = 1,
+              onPointerPanZoomUpdate: (event) {
+                viewport.panBy(event.localPanDelta);
+                if (event.scale != _pinch && event.scale > 0) {
+                  viewport.zoomBy(event.scale / _pinch, focus: event.localPosition);
+                  _pinch = event.scale;
+                }
+              },
               onPointerDown: (event) {
-                if (_pointer != null || event.buttons != kPrimaryButton) return;
+                if (_pointer != null || _panPointer != null) return;
+                if (event.buttons == kMiddleMouseButton || (event.buttons == kPrimaryButton && _space)) {
+                  setState(() => _panPointer = event.pointer);
+                  return;
+                }
+                if (event.buttons != kPrimaryButton) return;
                 _pointer = event.pointer;
                 editor.pointerDown(
                   _toSource(event.localPosition, layout),
@@ -107,6 +184,7 @@ class _EditorCanvasState extends State<EditorCanvas> {
                 );
               },
               onPointerMove: (event) {
+                if (event.pointer == _panPointer) return viewport.panBy(event.localDelta);
                 if (event.pointer != _pointer) return;
                 editor.pointerMove(
                   _toSource(event.localPosition, layout),
@@ -115,12 +193,14 @@ class _EditorCanvasState extends State<EditorCanvas> {
                 );
               },
               onPointerUp: (event) {
+                if (event.pointer == _panPointer) return setState(() => _panPointer = null);
                 if (event.pointer != _pointer) return;
                 _pointer = null;
                 editor.pointerUp();
                 _hover(event.localPosition, layout);
               },
               onPointerCancel: (event) {
+                if (event.pointer == _panPointer) return setState(() => _panPointer = null);
                 if (event.pointer != _pointer) return;
                 _pointer = null;
                 editor.cancelDrag();
@@ -135,6 +215,8 @@ class _EditorCanvasState extends State<EditorCanvas> {
                   cropSize: editor.outputSize,
                   badgeStyle: (Theme.of(context).textTheme.bodySmall ?? const TextStyle()).copyWith(color: Colors.white),
                   scale: layout.scale,
+                  // 200% 이상에서는 번지지 않게 픽셀을 그대로 키운다.
+                  crisp: viewport.zoom >= 2,
                   origin: layout.origin,
                   checkerLight: scheme.surface,
                   checkerDark: scheme.outlineVariant,
@@ -144,9 +226,11 @@ class _EditorCanvasState extends State<EditorCanvas> {
           );
           return Stack(
             children: [
-              Positioned.fill(child: canvas),
+              // 확대한 그림이 도구 막대 위로 넘치지 않게 자른다.
+              Positioned.fill(child: ClipRect(child: canvas)),
               // 끄는 동안에는 막대를 치워 영역을 가리지 않게 한다.
               if (crop != null && !editor.dragging) _cropBar(crop, layout, box.biggest),
+              Positioned(right: AppSpacing.md, bottom: AppSpacing.md, child: _ZoomChip(viewport: viewport)),
             ],
           );
         },
@@ -162,7 +246,9 @@ class _EditorCanvasState extends State<EditorCanvas> {
     var top = area.bottom + gap;
     // 위로 갈 때는 크기 배지를 가리지 않게 그만큼 더 올린다.
     if (top + height > box.height) top = area.top - badge - height - gap;
-    if (top < 0) top = math.max(0.0, area.bottom - height - gap);
+    if (top < 0) top = area.bottom - height - gap;
+    // 확대해서 영역이 화면 밖에 있어도 단추는 캔버스 안에 둔다.
+    top = math.max(0.0, math.min(top, box.height - height));
     return Positioned(
       top: top,
       left: 0,
@@ -192,6 +278,70 @@ class _EditorCanvasState extends State<EditorCanvas> {
   }
 }
 
+/// 캔버스 오른쪽 아래의 `− 75% + 맞춤`. 숫자를 누르면 100%.
+class _ZoomChip extends StatelessWidget {
+  const _ZoomChip({required this.viewport});
+
+  final EditorViewport viewport;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final mod = Platform.isMacOS ? '⌘' : 'Ctrl+';
+    const compact = ButtonStyle(
+      visualDensity: VisualDensity(horizontal: -3, vertical: -3),
+      padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppSpacing.sm)),
+    );
+    return Material(
+      elevation: 2,
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(AppRadius.button),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton(
+              tooltip: '${l10n.editorZoomOut} ($mod−)',
+              visualDensity: VisualDensity.compact,
+              iconSize: 16,
+              icon: const AppIcon(AppIcons.zoomOut),
+              onPressed: viewport.canZoomOut ? viewport.zoomOut : null,
+            ),
+            Tooltip(
+              message: '${l10n.editorZoomActual} (${mod}1)',
+              child: TextButton(
+                style: compact,
+                onPressed: viewport.actualSize,
+                child: Text(
+                  '${(viewport.zoom * 100).round()}%',
+                  style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: '${l10n.editorZoomIn} ($mod+)',
+              visualDensity: VisualDensity.compact,
+              iconSize: 16,
+              icon: const AppIcon(AppIcons.add),
+              onPressed: viewport.canZoomIn ? viewport.zoomIn : null,
+            ),
+            Tooltip(
+              message: '${l10n.editorZoomFitTooltip} (${mod}0)',
+              child: TextButton(
+                style: compact,
+                onPressed: viewport.isFit ? null : viewport.fit,
+                child: Text(l10n.editorZoomFit),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// 원본 좌표의 사각형이 화면에서 차지하는 곳.
 Rect _onScreen(EditDocument document, Size source, Rect rect, double scale, Offset origin) => Rect.fromPoints(
       origin + document.toOutput(rect.topLeft, source) * scale,
@@ -207,6 +357,7 @@ class _DocumentPainter extends CustomPainter {
     required this.cropSize,
     required this.badgeStyle,
     required this.scale,
+    required this.crisp,
     required this.origin,
     required this.checkerLight,
     required this.checkerDark,
@@ -227,6 +378,7 @@ class _DocumentPainter extends CustomPainter {
   final Size cropSize;
   final TextStyle badgeStyle;
   final double scale;
+  final bool crisp;
   final Offset origin;
   final Color checkerLight;
   final Color checkerDark;
@@ -242,13 +394,19 @@ class _DocumentPainter extends CustomPainter {
     // 투명한 부분(원형 캡처의 바깥)이 보이도록 체크무늬를 깐다.
     canvas.drawRect(Offset.zero & image, Paint()..color = checkerLight);
     final dark = Paint()..color = checkerDark;
-    for (var row = 0; row * _square < image.height; row++) {
-      for (var column = row % 2; column * _square < image.width; column += 2) {
-        canvas.drawRect(Rect.fromLTWH(column * _square, row * _square, _square, _square), dark);
+    // 크게 확대하면 칸이 수백만 개가 되므로 보이는 칸만 그린다.
+    final visible = (Offset.zero & image).intersect(-origin & size);
+    if (!visible.isEmpty) {
+      for (var row = (visible.top / _square).floor(); row * _square < visible.bottom; row++) {
+        var column = (visible.left / _square).floor();
+        if ((column + row).isOdd) column++;
+        for (; column * _square < visible.right; column += 2) {
+          canvas.drawRect(Rect.fromLTWH(column * _square, row * _square, _square, _square), dark);
+        }
       }
     }
     canvas.scale(scale);
-    paintDocument(canvas, source, document, filterQuality: FilterQuality.medium);
+    paintDocument(canvas, source, document, filterQuality: crisp ? FilterQuality.none : FilterQuality.medium);
     canvas.restore();
 
     // 앵커는 이미지 가장자리에서 잘리지 않게 자르기 밖에서, 확대와 무관한 크기로 그린다.
@@ -328,6 +486,7 @@ class _DocumentPainter extends CustomPainter {
       old.cropSize != cropSize ||
       old.badgeStyle != badgeStyle ||
       old.scale != scale ||
+      old.crisp != crisp ||
       old.origin != origin ||
       old.checkerLight != checkerLight ||
       old.checkerDark != checkerDark;

@@ -10,6 +10,7 @@ import '../window/focus_tint.dart';
 import 'editor_canvas.dart';
 import 'editor_controller.dart';
 import 'editor_toolbar.dart';
+import 'editor_viewport.dart';
 
 /// 편집기 화면: 머리줄(뒤로·실행 취소·복사·저장·완료), 도구 막대, 속성 막대, 캔버스.
 class EditorView extends StatefulWidget {
@@ -42,6 +43,15 @@ class EditorView extends StatefulWidget {
 
 class _EditorViewState extends State<EditorView> {
   bool _confirming = false;
+
+  /// 확대·축소와 위치. 편집기를 새로 열면 화면 맞춤에서 시작한다.
+  final _viewport = EditorViewport();
+
+  @override
+  void dispose() {
+    _viewport.dispose();
+    super.dispose();
+  }
 
   EditorController get editor => widget.editor;
 
@@ -127,6 +137,16 @@ class _EditorViewState extends State<EditorView> {
       const SingleActivator(LogicalKeyboardKey.enter, includeRepeats: false): _enter,
       const SingleActivator(LogicalKeyboardKey.numpadEnter, includeRepeats: false): _enter,
       const SingleActivator(LogicalKeyboardKey.keyC): editor.startCrop,
+      for (final key in [LogicalKeyboardKey.digit0, LogicalKeyboardKey.numpad0]) command(key): _viewport.fit,
+      for (final key in [LogicalKeyboardKey.digit1, LogicalKeyboardKey.numpad1]) command(key): _viewport.actualSize,
+      // "+"는 자판에 따라 Shift가 필요하다.
+      for (final key in [LogicalKeyboardKey.equal, LogicalKeyboardKey.add, LogicalKeyboardKey.numpadAdd]) ...{
+        command(key): _viewport.zoomIn,
+        command(key, shift: true): _viewport.zoomIn,
+      },
+      for (final key in [LogicalKeyboardKey.minus, LogicalKeyboardKey.numpadSubtract]) command(key): _viewport.zoomOut,
+      // Space는 끌어 옮기기에 쓴다. 초점이 있는 단추가 눌리지 않게 여기서 받는다.
+      const SingleActivator(LogicalKeyboardKey.space): () {},
       const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false): _escape,
       const SingleActivator(LogicalKeyboardKey.delete): editor.deleteSelected,
       const SingleActivator(LogicalKeyboardKey.backspace): editor.deleteSelected,
@@ -187,7 +207,7 @@ class _EditorViewState extends State<EditorView> {
                   EditorToolBar(editor: editor),
                   EditorStyleBar(editor: editor),
                   const Divider(height: 1),
-                  Expanded(child: EditorCanvas(editor: editor)),
+                  Expanded(child: EditorCanvas(editor: editor, viewport: _viewport)),
                 ],
               ),
             );

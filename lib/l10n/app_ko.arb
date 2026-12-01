@@ -289,5 +289,10 @@
   "resizeLockAspect": "비율 유지",
   "resizeError": "1에서 10000 사이의 숫자를 넣으세요",
   "resizeBase": "100% = {width} × {height}",
-  "@resizeBase": {"placeholders": {"width": {"type": "int"}, "height": {"type": "int"}}}
+  "@resizeBase": {"placeholders": {"width": {"type": "int"}, "height": {"type": "int"}}},
+  "editorZoomIn": "확대",
+  "editorZoomOut": "축소",
+  "editorZoomActual": "실제 크기(100%)",
+  "editorZoomFit": "맞춤",
+  "editorZoomFitTooltip": "화면에 맞추기"
 }

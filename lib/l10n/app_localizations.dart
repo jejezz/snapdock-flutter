@@ -1165,6 +1165,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'100% = {width} × {height}'**
   String resizeBase(int width, int height);
+
+  /// No description provided for @editorZoomIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'확대'**
+  String get editorZoomIn;
+
+  /// No description provided for @editorZoomOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'축소'**
+  String get editorZoomOut;
+
+  /// No description provided for @editorZoomActual.
+  ///
+  /// In ko, this message translates to:
+  /// **'실제 크기(100%)'**
+  String get editorZoomActual;
+
+  /// No description provided for @editorZoomFit.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞춤'**
+  String get editorZoomFit;
+
+  /// No description provided for @editorZoomFitTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'화면에 맞추기'**
+  String get editorZoomFitTooltip;
 }
 
 class _AppLocalizationsDelegate

@@ -580,4 +580,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String resizeBase(int width, int height) {
     return '100% = $width × $height';
   }
+
+  @override
+  String get editorZoomIn => '확대';
+
+  @override
+  String get editorZoomOut => '축소';
+
+  @override
+  String get editorZoomActual => '실제 크기(100%)';
+
+  @override
+  String get editorZoomFit => '맞춤';
+
+  @override
+  String get editorZoomFitTooltip => '화면에 맞추기';
 }

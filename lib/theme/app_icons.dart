@@ -176,6 +176,12 @@ abstract final class AppIcons {
     IconData(0xe1d4, fontFamily: _family),
   );
 
+  /// `minus` · 축소
+  static const zoomOut = AppIconData(
+    IconData(0xe32b, fontFamily: _family),
+    IconData(0xe32a, fontFamily: _family),
+  );
+
   /// `camera`
   static const camera = AppIconData(
     IconData(0xe10f, fontFamily: _family),
