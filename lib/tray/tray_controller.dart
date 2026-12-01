@@ -31,6 +31,9 @@ class WindowModeHooks {
 
   /// 지금 독 모드인가.
   static bool Function()? isDock;
+
+  /// 독에서 편집하려고 잠깐 일반 창이 된 상태인가. 이때의 창 위치는 기억하지 않는다.
+  static bool Function()? isTemporaryWindow;
 }
 
 /// 트레이 아이콘, 닫을 때 숨기기, 숨은 상태에서의 독 전환을 맡는다.

@@ -4,6 +4,7 @@ import 'package:window_manager/window_manager.dart';
 import '../capture/capture_controller.dart';
 import '../capture/capture_service.dart';
 import '../l10n/app_localizations.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../update/update_scope.dart';
 import 'capture_thumb.dart';
@@ -87,8 +88,8 @@ class _DockViewState extends State<DockView> {
                       child: SizedBox(
                         width: 20,
                         height: double.infinity,
-                        child: Icon(
-                          Icons.drag_indicator_rounded,
+                        child: AppIcon(
+                          AppIcons.dragHandle,
                           size: 16,
                           color: scheme.onSurfaceVariant,
                         ),
@@ -117,39 +118,39 @@ class _DockViewState extends State<DockView> {
                       ),
                     ),
                     _DockButton(
-                      icon: Icons.photo_library_outlined,
+                      icon: AppIcons.pictures,
                       label: l10n.openPicturesFolder,
                       onHint: _setHint,
                       onPressed: () =>
                           controller.openSaveFolder(SaveFolder.pictures),
                     ),
                     _DockButton(
-                      icon: Icons.video_library_outlined,
+                      icon: AppIcons.movies,
                       label: l10n.openMoviesFolder,
                       onHint: _setHint,
                       onPressed: () =>
                           controller.openSaveFolder(SaveFolder.movies),
                     ),
                     _DockButton(
-                      icon: Icons.photo_size_select_large_rounded,
+                      icon: AppIcons.resize,
                       label: l10n.dockSizeTooltip,
                       onHint: _setHint,
                       onPressed: widget.onSizeChanged,
                     ),
                     _DockButton(
-                      icon: Icons.crop_free_rounded,
+                      icon: AppIcons.capture,
                       label: l10n.dockCaptureTooltip,
                       onHint: _setHint,
                       onPressed: controller.busy ? null : controller.capture,
                     ),
                     _DockButton(
-                      icon: Icons.chevron_right_rounded,
+                      icon: AppIcons.chevronRight,
                       label: l10n.dockCollapseTooltip,
                       onHint: _setHint,
                       onPressed: widget.onToggleCollapsed,
                     ),
                     _DockButton(
-                      icon: Icons.open_in_full_rounded,
+                      icon: AppIcons.expand,
                       label: l10n.dockExpandTooltip,
                       onHint: _setHint,
                       onPressed: widget.onExpand,
@@ -206,8 +207,8 @@ extension on _DockViewState {
                 child: SizedBox(
                   width: 20,
                   height: double.infinity,
-                  child: Icon(
-                    Icons.drag_indicator_rounded,
+                  child: AppIcon(
+                    AppIcons.dragHandle,
                     size: 16,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -220,15 +221,15 @@ extension on _DockViewState {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.photo_camera_outlined, size: 18),
+                      const AppIcon(AppIcons.camera, size: 18),
                       const SizedBox(width: 6),
                       Text(
                         '${controller.items.length}',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(width: 4),
-                      Icon(
-                        Icons.chevron_left_rounded,
+                      AppIcon(
+                        AppIcons.chevronLeft,
                         size: 18,
                         color: scheme.onSurfaceVariant,
                       ),
@@ -252,7 +253,7 @@ class _DockButton extends StatelessWidget {
     required this.onPressed,
   });
 
-  final IconData icon;
+  final AppIconData icon;
   final String label;
   final ValueChanged<String?> onHint;
   final VoidCallback? onPressed;
@@ -267,7 +268,7 @@ class _DockButton extends StatelessWidget {
         child: IconButton(
           padding: EdgeInsets.zero,
           iconSize: 18,
-          icon: Icon(icon),
+          icon: AppIcon(icon),
           onPressed: onPressed,
           style: IconButton.styleFrom(
             minimumSize: const Size(28, 28),

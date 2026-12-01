@@ -78,6 +78,7 @@ Releasing: `scripts/bump-version.sh patch`, merge, then tag `vX.Y.Z` — CI buil
 ## Credits
 
 - Font: [SeoulNamsan](https://www.seoul.go.kr/seoul/font.do) (Seoul Metropolitan Government)
+- Icons: [Phosphor Icons](https://phosphoricons.com) (MIT)
 - Icons: [Icons8](https://icons8.com)
 
 ## License

@@ -27,12 +27,15 @@ import 'dev/demo_hooks.dart';
 import 'dev/demo_runner.dart';
 import 'dock/dock_view.dart';
 import 'dock/dock_window.dart';
+import 'editor/editor_controller.dart';
+import 'editor/editor_view.dart';
 import 'window/window_placement.dart';
 import 'l10n/app_localizations.dart';
 import 'settings/app_settings.dart';
 import 'settings/capture_settings.dart';
 import 'settings/launch_at_startup.dart';
 import 'settings/settings_dialog.dart';
+import 'theme/app_icons.dart';
 import 'theme/app_theme.dart';
 import 'tray/tray_controller.dart';
 import 'update/update_scope.dart';
@@ -110,7 +113,9 @@ Future<Future<void> Function()> _prepareWindow({
     placement = WindowPlacement(
       await SharedPreferences.getInstance(),
       defaultSize: windowSize,
-      isDocked: () => WindowModeHooks.isDock?.call() ?? captureSettings.dockMode,
+      isDocked: () =>
+          (WindowModeHooks.isDock?.call() ?? captureSettings.dockMode) ||
+          (WindowModeHooks.isTemporaryWindow?.call() ?? false),
     );
   }
   final options = WindowOptions(
@@ -318,7 +323,30 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   }
 }
 
-/// 홈 화면. 캡처 목록을 보여 주고, 독 모드로 줄일 수 있다.
+/// 편집기 한 번. 닫을 때 돌아갈 곳을 함께 기억한다.
+class _EditSession {
+  const _EditSession(this.editor, {required this.fromDock, required this.fromHidden, required this.fromMinimized, this.dockPosition});
+
+  final EditorController editor;
+  final bool fromDock;
+
+  /// 트레이에 숨어 있었다.
+  final bool fromHidden;
+  final bool fromMinimized;
+
+  /// 독이 있던 자리 ([DockWindow.savePosition]).
+  final Offset? dockPosition;
+
+  _EditSession withEditor(EditorController next) => _EditSession(
+        next,
+        fromDock: fromDock,
+        fromHidden: fromHidden,
+        fromMinimized: fromMinimized,
+        dockPosition: dockPosition,
+      );
+}
+
+/// 홈 화면. 캡처 목록, 독, 편집기 가운데 하나를 같은 창에 보여 준다.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onAbout, required this.captures, required this.captureSettings});
 
@@ -336,6 +364,12 @@ class _HomeScreenState extends State<HomeScreen> {
   late DockSize _dockSize = DockSize.values[widget.captureSettings.dockSizeIndex.clamp(0, DockSize.values.length - 1)];
   int _lastCount = 0;
 
+  /// 편집 중이면 그 내용. 이때 [_dock]은 늘 false다.
+  _EditSession? _session;
+
+  /// 편집기를 열거나 닫는 중. 겹쳐 부르는 것을 무시한다.
+  bool _editorBusy = false;
+
   CaptureController get _captures => widget.captures;
 
   @override
@@ -343,11 +377,13 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _lastCount = _captures.items.length;
     _captures.addListener(_onCapturesChanged);
+    _captures.onEditRequested = (item) => unawaited(_openEditor(item));
     if (kDebugMode) {
       DemoHooks.cycleDockSize = _cycleDockSize;
       DemoHooks.toggleCollapsed = _toggleCollapsed;
     }
     WindowModeHooks.isDock = () => _dock;
+    WindowModeHooks.isTemporaryWindow = () => _session?.fromDock ?? false;
     WindowModeHooks.showAsDock = () async {
       if (!_dock) await _enterDock();
     };
@@ -360,9 +396,12 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _captures.removeListener(_onCapturesChanged);
+    _captures.onEditRequested = null;
+    _session?.editor.dispose();
     DemoHooks.cycleDockSize = null;
     DemoHooks.toggleCollapsed = null;
     WindowModeHooks.isDock = null;
+    WindowModeHooks.isTemporaryWindow = null;
     WindowModeHooks.showAsDock = null;
     WindowModeHooks.showAsWindow = null;
     super.dispose();
@@ -378,27 +417,22 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool _transitioning = false;
 
+  Size get _dockWindowSize => DockWindow.sizeFor(count: _captures.items.length, size: _dockSize, collapsed: _collapsed);
+
   /// 창 모양을 바꾸는 동안 Windows에서는 창을 투명하게 둔다. 안 그러면 중간 모습(독 크기 창에 펼친 화면,
   /// 큰 창에 독 화면)이 그대로 보여 깜박인다. 숨기면(hide/show) 다시 보일 때 옛 자리·옛 화면이 한 프레임
   /// 비치므로, 보이는 채로 투명하게 해서 새 화면이 그려진 뒤에 불투명하게 되돌린다.
-  Future<void> _switchMode(bool dock, Future<void> Function() reshape) async {
-    if (_transitioning || dock == _dock) return;
+  ///
+  /// [change]는 창과 화면을 함께 바꾼다. 작아질 때는 화면을 먼저(독 화면은 큰 창에서도 안전), 커질 때는
+  /// 창을 먼저 키운다 — 독 크기 창에 앱 바가 먼저 그려지면 가로 오버플로가 난다.
+  Future<void> _transition(Future<void> Function() change, {bool focus = false}) async {
+    if (_transitioning) return;
     _transitioning = true;
     final hide = Platform.isWindows;
     try {
-      widget.captureSettings.setDockMode(dock);
       if (hide) await windowManager.setOpacity(0);
       if (!mounted) return;
-      // 독으로: 화면을 먼저 바꾼다(독 화면은 큰 창에서도 안전). 창으로: 창을 먼저 키운다 — 독 크기
-      // 창에 앱 바가 먼저 그려지면 가로 오버플로가 난다.
-      if (dock) {
-        setState(() => _dock = true);
-        await reshape();
-      } else {
-        await reshape();
-        if (!mounted) return;
-        setState(() => _dock = false);
-      }
+      await change();
       if (hide) {
         // 투명한 창은 보이는 창이라 Flutter가 계속 그린다. 새 크기로 두 프레임이 그려지고 DWM이 합성할
         // 시간을 준 뒤에 불투명하게 되돌린다.
@@ -411,23 +445,155 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } finally {
       // 숨은 채로 남으면 앱을 쓸 수 없으니 어떤 경우에도 다시 보여 준다.
-      if (hide) {
-        await windowManager.setOpacity(1);
-        if (!dock) await windowManager.focus();
-      }
+      if (hide) await windowManager.setOpacity(1);
+      if (focus) await windowManager.focus();
       _transitioning = false;
     }
   }
 
-  Future<void> _enterDock({DockAnchor anchor = DockAnchor.topCenter}) => _switchMode(
-        true,
-        () => DockWindow.enter(
-          DockWindow.sizeFor(count: _captures.items.length, size: _dockSize, collapsed: _collapsed),
-          anchor: anchor,
-        ),
-      );
+  Future<void> _enterDock({DockAnchor anchor = DockAnchor.topCenter}) async {
+    // 편집 중에 독을 부르면 편집한 것을 반영하고 독으로 간다.
+    if (_session != null) return _closeEditor(apply: true, toDock: true);
+    if (_dock) return;
+    await _transition(() async {
+      widget.captureSettings.setDockMode(true);
+      setState(() => _dock = true);
+      await DockWindow.enter(_dockWindowSize, anchor: anchor);
+    });
+  }
 
-  Future<void> _exitDock() => _switchMode(false, DockWindow.exit);
+  Future<void> _exitDock() async {
+    if (!_dock) return;
+    await _transition(() async {
+      widget.captureSettings.setDockMode(false);
+      await DockWindow.exit();
+      if (mounted) setState(() => _dock = false);
+    }, focus: Platform.isWindows);
+  }
+
+  /// 편집기를 연다. 독이나 트레이에서 왔다면 창을 일반 크기로 바꾸고, 닫을 때 되돌린다.
+  /// 잠깐 바뀐 모드는 설정에 저장하지 않는다.
+  Future<void> _openEditor(CaptureItem item) async {
+    if (_editorBusy || _transitioning || _session?.editor.itemId == item.id) return;
+    _editorBusy = true;
+    try {
+      // 이미지를 먼저 읽어 두어야 빈 화면이 비치지 않는다.
+      final settings = widget.captureSettings;
+      final editor = await EditorController.open(
+        item,
+        style: settings.editorStyle,
+        customColor: settings.editorCustomColor,
+        onStyleChanged: settings.setEditorStyle,
+        onCustomColorChanged: settings.setEditorCustomColor,
+      );
+      if (editor == null) return;
+      if (!mounted) return editor.dispose();
+
+      final current = _session;
+      if (current != null) {
+        // 편집 중에 다른 항목을 열면 지금 것을 반영하고 바꾼다. 돌아갈 곳은 그대로다.
+        await current.editor.commit(_captures);
+        if (!mounted) return editor.dispose();
+        setState(() => _session = current.withEditor(editor));
+        _disposeLater(current.editor);
+        await windowManager.setSkipTaskbar(false);
+        await windowManager.show();
+        await windowManager.focus();
+        return;
+      }
+
+      final minimized = await windowManager.isMinimized();
+      final hidden = !await windowManager.isVisible();
+      final fromDock = _dock;
+      final session = _EditSession(
+        editor,
+        fromDock: fromDock,
+        fromHidden: hidden,
+        fromMinimized: minimized,
+        dockPosition: fromDock ? await DockWindow.savePosition() : null,
+      );
+      Future<void> change() async {
+        if (fromDock) await DockWindow.exit();
+        if (!mounted) return;
+        setState(() {
+          _dock = false;
+          _session = session;
+        });
+        if (hidden) await windowManager.setSkipTaskbar(false);
+        if (minimized) await windowManager.restore();
+        await windowManager.show();
+      }
+
+      if (fromDock || hidden || minimized) {
+        await _transition(change, focus: true);
+      } else {
+        await change();
+        await windowManager.focus();
+      }
+      if (_session != session) editor.dispose();
+    } finally {
+      _editorBusy = false;
+    }
+  }
+
+  /// 편집기를 닫고 들어오기 전 상태로 돌아간다. [toDock]이면 어디서 왔든 독으로 간다.
+  Future<void> _closeEditor({required bool apply, bool toDock = false, bool copy = false}) async {
+    final session = _session;
+    if (session == null || _editorBusy || _transitioning) return;
+    _editorBusy = true;
+    try {
+      final editor = session.editor;
+      CaptureItem? item;
+      if (apply) item = await editor.commit(_captures);
+      if (copy) {
+        if (item != null) {
+          await _captures.copy(item);
+        } else {
+          await _captures.copyPng(await editor.renderPng());
+        }
+      }
+      if (!mounted) return;
+
+      final dock = toDock || session.fromDock;
+      Future<void> change() async {
+        if (!toDock && session.fromHidden) {
+          // 먼저 숨기고 보이지 않는 동안 모양을 되돌린다.
+          await windowManager.hide();
+          await windowManager.setSkipTaskbar(true);
+        } else if (!toDock && session.fromMinimized) {
+          await windowManager.minimize();
+        }
+        if (!mounted) return;
+        setState(() {
+          _session = null;
+          _dock = dock;
+        });
+        if (!dock) return;
+        await DockWindow.enter(_dockWindowSize);
+        final position = session.dockPosition;
+        if (position != null) await DockWindow.restorePosition(position, _dockWindowSize);
+      }
+
+      if (toDock) widget.captureSettings.setDockMode(true);
+      if (dock) {
+        await _transition(change);
+      } else {
+        await change();
+      }
+      final copiedId = copy ? item?.id : null;
+      // 돌아간 화면의 썸네일이 생긴 다음에 체크를 띄운다.
+      if (copiedId != null) WidgetsBinding.instance.addPostFrameCallback((_) => _captures.announceCopied(copiedId));
+      _disposeLater(editor);
+    } finally {
+      _editorBusy = false;
+    }
+  }
+
+  /// 화면에서 완전히 내려간 다음 프레임에 이미지를 놓아준다.
+  void _disposeLater(EditorController editor) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => editor.dispose());
+    WidgetsBinding.instance.scheduleFrame();
+  }
 
   /// 독을 알약으로 접거나 다시 펼친다.
   void _toggleCollapsed() {
@@ -448,6 +614,18 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final session = _session;
+    if (session != null) {
+      final editor = session.editor;
+      return EditorView(
+        key: ObjectKey(editor),
+        editor: editor,
+        onDone: () => _closeEditor(apply: true, copy: widget.captureSettings.copyOnDone),
+        onCancel: () => _closeEditor(apply: false),
+        onCopy: () async => _captures.copyPng(await editor.renderPng()),
+        onSave: () async => await _captures.savePng(await editor.renderPng()) != null,
+      );
+    }
     if (_dock) {
       return DockView(
         controller: _captures,
@@ -466,12 +644,12 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             tooltip: l10n.dockShrinkTooltip,
-            icon: const Icon(Icons.close_fullscreen_rounded),
+            icon: const AppIcon(AppIcons.shrink),
             onPressed: _enterDock,
           ),
           PopupMenuButton<SaveFolder>(
             tooltip: l10n.openFolderTooltip,
-            icon: const Icon(Icons.folder_open_rounded),
+            icon: const AppIcon(AppIcons.folderOpen),
             onSelected: _captures.openSaveFolder,
             itemBuilder: (_) => [
               PopupMenuItem(value: SaveFolder.pictures, child: Text(l10n.openPicturesFolder)),
@@ -480,12 +658,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           IconButton(
             tooltip: l10n.settingsTooltip,
-            icon: const Icon(Icons.settings_rounded),
+            icon: const AppIcon(AppIcons.settings),
             onPressed: () => showCaptureSettingsDialog(context, widget.captureSettings),
           ),
           IconButton(
             tooltip: l10n.aboutTooltip,
-            icon: const Icon(Icons.info_outline_rounded),
+            icon: const AppIcon(AppIcons.info),
             onPressed: widget.onAbout,
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -527,7 +705,7 @@ class _PermissionBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.shield_outlined, color: scheme.onErrorContainer),
+            AppIcon(AppIcons.permission, color: scheme.onErrorContainer),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -576,17 +754,17 @@ class _CaptureBar extends StatelessWidget {
           segments: [
             ButtonSegment(
               value: CaptureShape.rect,
-              icon: const Icon(Icons.crop_square_rounded),
+              icon: const AppIcon(AppIcons.shapeRect),
               tooltip: l10n.shapeRect,
             ),
             ButtonSegment(
               value: CaptureShape.circle,
-              icon: const Icon(Icons.circle_outlined),
+              icon: const AppIcon(AppIcons.shapeEllipse),
               tooltip: l10n.shapeCircle,
             ),
             ButtonSegment(
               value: CaptureShape.window,
-              icon: const Icon(Icons.web_asset_rounded),
+              icon: const AppIcon(AppIcons.shapeWindow),
               tooltip: l10n.shapeWindow,
             ),
           ],
@@ -675,7 +853,7 @@ class _DockIntro extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               OutlinedButton.icon(
                 onPressed: onShrink,
-                icon: const Icon(Icons.close_fullscreen_rounded),
+                icon: const AppIcon(AppIcons.shrink),
                 label: Text(l10n.dockShrinkTooltip),
               ),
             ],
@@ -724,7 +902,7 @@ class _CaptureGrid extends StatelessWidget {
               const Spacer(),
               TextButton.icon(
                 onPressed: () => _confirmClearAll(context, controller),
-                icon: const Icon(Icons.delete_sweep_outlined),
+                icon: const AppIcon(AppIcons.clearAll),
                 label: Text(AppLocalizations.of(context).clearAllButton),
               ),
             ],
@@ -752,6 +930,7 @@ class _CaptureGrid extends StatelessWidget {
                         controller: controller,
                         item: item,
                         width: 180,
+                        showEditButton: true,
                       ),
                     ),
                 ],

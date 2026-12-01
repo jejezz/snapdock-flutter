@@ -4,18 +4,39 @@ import 'package:flutter/foundation.dart';
 
 import 'package:flutter/services.dart';
 
+import '../editor/edit_document.dart';
+
 /// 전역 캡처 단축키의 표시 문구. 등록은 lib/main.dart(Alt+Shift+S)에서 한다.
 String get captureShortcutLabel => Platform.isMacOS ? '⌥⇧S' : 'Alt+Shift+S';
 
 enum CaptureShape { rect, circle, window, screen }
 
-enum CaptureAction { copy, save }
+/// 영역을 고른 뒤 누른 단추. [edit]은 복사·저장 없이 편집기를 연다.
+enum CaptureAction { copy, save, edit }
 
 /// 캡처의 종류.
 enum CaptureKind { image, video, gif }
 
 /// 저장 폴더: 이미지와 GIF는 사진, 영상은 동영상 아래 `Snapdock`.
 enum SaveFolder { pictures, movies }
+
+/// 편집한 항목이 보관하는 원본 이미지.
+@immutable
+class OriginalImage {
+  const OriginalImage({required this.path, required this.width, required this.height});
+
+  final String path;
+  final int width;
+  final int height;
+
+  Map<String, Object> toJson() => {'path': path, 'width': width, 'height': height};
+
+  static OriginalImage fromJson(Map<String, Object?> json) => OriginalImage(
+        path: json['path']! as String,
+        width: json['width']! as int,
+        height: json['height']! as int,
+      );
+}
 
 /// 독에 쌓이는 캡처 한 건. 항목마다 따로 보관하고, 내용은 모두 파일로 둔다.
 @immutable
@@ -31,6 +52,9 @@ class CaptureItem {
     required this.createdAt,
     this.duration,
     this.savedPath,
+    this.original,
+    this.edit,
+    this.revision = 0,
   });
 
   final int id;
@@ -50,6 +74,15 @@ class CaptureItem {
   /// 저장 단추로 사용자 폴더에 쓴 경우의 경로.
   final String? savedPath;
 
+  /// 편집한 항목만 가진다. [edit]과 늘 함께 있거나 함께 없다.
+  final OriginalImage? original;
+  final EditDocument? edit;
+
+  /// 편집 결과 파일 이름에 붙는 번호. 늘기만 한다 (같은 이름을 다시 쓰면 썸네일 캐시가 옛 그림을 보여 준다).
+  final int revision;
+
+  bool get isEdited => edit != null;
+
   Map<String, Object?> toJson() => {
         'id': id,
         'kind': kind.name,
@@ -61,6 +94,9 @@ class CaptureItem {
         'createdAt': createdAt.millisecondsSinceEpoch,
         'durationMs': duration?.inMilliseconds,
         'savedPath': savedPath,
+        if (original != null) 'original': original!.toJson(),
+        if (edit != null) 'edit': edit!.toJson(),
+        if (revision > 0) 'revision': revision,
       };
 
   static CaptureItem fromJson(Map<String, Object?> json) => CaptureItem(
@@ -74,6 +110,9 @@ class CaptureItem {
         createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt']! as int),
         duration: json['durationMs'] == null ? null : Duration(milliseconds: json['durationMs']! as int),
         savedPath: json['savedPath'] as String?,
+        original: json['original'] == null ? null : OriginalImage.fromJson((json['original']! as Map).cast<String, Object?>()),
+        edit: json['edit'] == null ? null : EditDocument.fromJson((json['edit']! as Map).cast<String, Object?>()),
+        revision: json['revision'] as int? ?? 0,
       );
 }
 

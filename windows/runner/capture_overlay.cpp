@@ -21,7 +21,7 @@ const wchar_t kClassName[] = L"SnapdockCaptureOverlay";
 constexpr UINT_PTR kFlashTimer = 1;
 constexpr DWORD kFlashMs = 160;
 
-enum Btn { kBtnRect, kBtnCircle, kBtnWindow, kBtnScreen, kBtnVideo, kBtnGif, kBtnCopy, kBtnSave, kBtnClose, kBtnSep };
+enum Btn { kBtnRect, kBtnCircle, kBtnWindow, kBtnScreen, kBtnVideo, kBtnGif, kBtnEdit, kBtnCopy, kBtnSave, kBtnClose, kBtnSep };
 
 struct Button {
   Btn id;
@@ -375,7 +375,7 @@ void Overlay::LayoutToolbar() {
   std::vector<Btn> order = {kBtnRect, kBtnCircle, kBtnWindow, kBtnScreen};
   bool selection = (shape_ == Shape::kWindow) ? locked_ != nullptr : HasSelection();
   if (selection) {
-    order.insert(order.end(), {kBtnSep, kBtnVideo, kBtnGif, kBtnSep, kBtnCopy, kBtnSave});
+    order.insert(order.end(), {kBtnSep, kBtnVideo, kBtnGif, kBtnSep, kBtnEdit, kBtnCopy, kBtnSave});
   }
   order.insert(order.end(), {kBtnSep, kBtnClose});
 
@@ -548,6 +548,7 @@ void Overlay::OnButton(Btn id) {
     case kBtnScreen: ChooseScreen(); break;
     case kBtnVideo: StartRecording(Kind::kVideo); break;
     case kBtnGif: StartRecording(Kind::kGif); break;
+    case kBtnEdit: Confirm(Action::kEdit); break;
     case kBtnCopy: Confirm(Action::kCopy); break;
     case kBtnSave: Confirm(Action::kSave); break;
     case kBtnClose: Finish(OverlayResult(), false, {}, false); break;
@@ -864,6 +865,7 @@ void Overlay::DrawToolbar(Graphics& g) {
       case kBtnScreen: label = L"화면 전체"; break;
       case kBtnVideo: label = L"영상 녹화 (최대 " + std::to_wstring(CaptureConfig::max_seconds) + L"초)"; break;
       case kBtnGif: label = L"GIF 녹화 (최대 " + std::to_wstring(CaptureConfig::max_seconds) + L"초)"; break;
+      case kBtnEdit: label = L"편집"; break;
       case kBtnCopy: label = L"복사"; break;
       case kBtnSave: label = L"저장"; break;
       case kBtnClose: label = L"닫기"; break;
@@ -924,6 +926,14 @@ void Overlay::DrawIcon(Graphics& g, Btn id, const RECT& r) {
       fmt.SetAlignment(Gdiplus::StringAlignmentCenter);
       fmt.SetLineAlignment(Gdiplus::StringAlignmentCenter);
       g.DrawString(L"GIF", -1, &font, Gdiplus::PointF(cx, cy), &fmt, &white);
+      break;
+    }
+    case kBtnEdit: {
+      // 연필: 몸통과 심.
+      Gdiplus::PointF body[5] = {{cx - 7 * u, cy + 7 * u}, {cx - 5.5f * u, cy + 2 * u}, {cx + 3.5f * u, cy - 7 * u},
+                                 {cx + 7 * u, cy - 3.5f * u}, {cx - 2 * u, cy + 5.5f * u}};
+      g.DrawPolygon(&pen, body, 5);
+      g.DrawLine(&pen, cx + 1 * u, cy - 4.5f * u, cx + 4.5f * u, cy - 1 * u);
       break;
     }
     case kBtnCopy:

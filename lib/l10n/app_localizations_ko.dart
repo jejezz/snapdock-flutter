@@ -416,4 +416,183 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get homeDockIntro =>
       '독으로 줄이면 창이 항상 위에 뜨는\n작은 막대가 되어 캡처가 쌓입니다.\n썸네일을 누르면 복사되고,\n다른 앱으로 끌어다 놓을 수도 있습니다.';
+
+  @override
+  String get thumbEdit => '편집…';
+
+  @override
+  String get thumbRevert => '원본으로 되돌리기';
+
+  @override
+  String get editorTitle => '편집';
+
+  @override
+  String get editorDone => '완료';
+
+  @override
+  String get editorBack => '뒤로';
+
+  @override
+  String get editorUndo => '실행 취소';
+
+  @override
+  String get editorRedo => '다시 실행';
+
+  @override
+  String get editorRotateLeft => '왼쪽으로 회전';
+
+  @override
+  String get editorRotateRight => '오른쪽으로 회전';
+
+  @override
+  String get editorFlipHorizontal => '좌우 반전';
+
+  @override
+  String get editorFlipVertical => '상하 반전';
+
+  @override
+  String get editorDiscardTitle => '변경을 버릴까요?';
+
+  @override
+  String get editorDiscardBody => '완료하지 않은 편집 내용이 사라집니다.';
+
+  @override
+  String get editorDiscardConfirm => '버리기';
+
+  @override
+  String get settingsCopyOnDone => '편집을 완료하면 클립보드에 복사';
+
+  @override
+  String get editorToolSelect => '선택';
+
+  @override
+  String get editorToolRect => '사각형';
+
+  @override
+  String get editorToolEllipse => '원';
+
+  @override
+  String get editorToolArrow => '화살표';
+
+  @override
+  String get editorToolLine => '직선';
+
+  @override
+  String get editorToolPen => '펜';
+
+  @override
+  String get editorStrokeWidth => '굵기';
+
+  @override
+  String get editorWidthThin => '얇게';
+
+  @override
+  String get editorWidthMedium => '보통';
+
+  @override
+  String get editorWidthThick => '굵게';
+
+  @override
+  String get editorFill => '채우기';
+
+  @override
+  String get editorFillNone => '없음';
+
+  @override
+  String get editorFillTranslucent => '반투명';
+
+  @override
+  String get editorFillSolid => '채움';
+
+  @override
+  String get colorRed => '빨강';
+
+  @override
+  String get colorOrange => '주황';
+
+  @override
+  String get colorYellow => '노랑';
+
+  @override
+  String get colorGreen => '초록';
+
+  @override
+  String get colorBlue => '파랑';
+
+  @override
+  String get colorPurple => '보라';
+
+  @override
+  String get colorBlack => '검정';
+
+  @override
+  String get colorWhite => '흰색';
+
+  @override
+  String get colorCustom => '고른 색';
+
+  @override
+  String get editorPickColor => '다른 색…';
+
+  @override
+  String get colorDialogTitle => '색 고르기';
+
+  @override
+  String get colorHue => '색상';
+
+  @override
+  String get colorSaturation => '채도';
+
+  @override
+  String get colorBrightness => '밝기';
+
+  @override
+  String get colorHex => '색 코드';
+
+  @override
+  String get commonOk => '확인';
+
+  @override
+  String get editorToolCrop => '자르기';
+
+  @override
+  String get editorResize => '크기 조절';
+
+  @override
+  String get editorCropApply => '적용';
+
+  @override
+  String get editorCropHint => '영역을 끌어 고르세요 · Enter 적용 · Esc 취소';
+
+  @override
+  String get resizeWidth => '너비';
+
+  @override
+  String get resizeHeight => '높이';
+
+  @override
+  String get resizeLockAspect => '비율 유지';
+
+  @override
+  String get resizeError => '1에서 10000 사이의 숫자를 넣으세요';
+
+  @override
+  String resizeBase(int width, int height) {
+    return '100% = $width × $height';
+  }
+
+  @override
+  String get editorZoomIn => '확대';
+
+  @override
+  String get editorZoomOut => '축소';
+
+  @override
+  String get editorZoomActual => '실제 크기(100%)';
+
+  @override
+  String get editorZoomFit => '맞춤';
+
+  @override
+  String get editorZoomFitTooltip => '화면에 맞추기';
 }

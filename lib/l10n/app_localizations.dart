@@ -841,6 +841,360 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'독으로 줄이면 창이 항상 위에 뜨는\n작은 막대가 되어 캡처가 쌓입니다.\n썸네일을 누르면 복사되고,\n다른 앱으로 끌어다 놓을 수도 있습니다.'**
   String get homeDockIntro;
+
+  /// No description provided for @thumbEdit.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집…'**
+  String get thumbEdit;
+
+  /// No description provided for @thumbRevert.
+  ///
+  /// In ko, this message translates to:
+  /// **'원본으로 되돌리기'**
+  String get thumbRevert;
+
+  /// No description provided for @editorTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집'**
+  String get editorTitle;
+
+  /// No description provided for @editorDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료'**
+  String get editorDone;
+
+  /// No description provided for @editorBack.
+  ///
+  /// In ko, this message translates to:
+  /// **'뒤로'**
+  String get editorBack;
+
+  /// No description provided for @editorUndo.
+  ///
+  /// In ko, this message translates to:
+  /// **'실행 취소'**
+  String get editorUndo;
+
+  /// No description provided for @editorRedo.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 실행'**
+  String get editorRedo;
+
+  /// No description provided for @editorRotateLeft.
+  ///
+  /// In ko, this message translates to:
+  /// **'왼쪽으로 회전'**
+  String get editorRotateLeft;
+
+  /// No description provided for @editorRotateRight.
+  ///
+  /// In ko, this message translates to:
+  /// **'오른쪽으로 회전'**
+  String get editorRotateRight;
+
+  /// No description provided for @editorFlipHorizontal.
+  ///
+  /// In ko, this message translates to:
+  /// **'좌우 반전'**
+  String get editorFlipHorizontal;
+
+  /// No description provided for @editorFlipVertical.
+  ///
+  /// In ko, this message translates to:
+  /// **'상하 반전'**
+  String get editorFlipVertical;
+
+  /// No description provided for @editorDiscardTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'변경을 버릴까요?'**
+  String get editorDiscardTitle;
+
+  /// No description provided for @editorDiscardBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'완료하지 않은 편집 내용이 사라집니다.'**
+  String get editorDiscardBody;
+
+  /// No description provided for @editorDiscardConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'버리기'**
+  String get editorDiscardConfirm;
+
+  /// No description provided for @settingsCopyOnDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집을 완료하면 클립보드에 복사'**
+  String get settingsCopyOnDone;
+
+  /// No description provided for @editorToolSelect.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택'**
+  String get editorToolSelect;
+
+  /// No description provided for @editorToolRect.
+  ///
+  /// In ko, this message translates to:
+  /// **'사각형'**
+  String get editorToolRect;
+
+  /// No description provided for @editorToolEllipse.
+  ///
+  /// In ko, this message translates to:
+  /// **'원'**
+  String get editorToolEllipse;
+
+  /// No description provided for @editorToolArrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'화살표'**
+  String get editorToolArrow;
+
+  /// No description provided for @editorToolLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'직선'**
+  String get editorToolLine;
+
+  /// No description provided for @editorToolPen.
+  ///
+  /// In ko, this message translates to:
+  /// **'펜'**
+  String get editorToolPen;
+
+  /// No description provided for @editorStrokeWidth.
+  ///
+  /// In ko, this message translates to:
+  /// **'굵기'**
+  String get editorStrokeWidth;
+
+  /// No description provided for @editorWidthThin.
+  ///
+  /// In ko, this message translates to:
+  /// **'얇게'**
+  String get editorWidthThin;
+
+  /// No description provided for @editorWidthMedium.
+  ///
+  /// In ko, this message translates to:
+  /// **'보통'**
+  String get editorWidthMedium;
+
+  /// No description provided for @editorWidthThick.
+  ///
+  /// In ko, this message translates to:
+  /// **'굵게'**
+  String get editorWidthThick;
+
+  /// No description provided for @editorFill.
+  ///
+  /// In ko, this message translates to:
+  /// **'채우기'**
+  String get editorFill;
+
+  /// No description provided for @editorFillNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'없음'**
+  String get editorFillNone;
+
+  /// No description provided for @editorFillTranslucent.
+  ///
+  /// In ko, this message translates to:
+  /// **'반투명'**
+  String get editorFillTranslucent;
+
+  /// No description provided for @editorFillSolid.
+  ///
+  /// In ko, this message translates to:
+  /// **'채움'**
+  String get editorFillSolid;
+
+  /// No description provided for @colorRed.
+  ///
+  /// In ko, this message translates to:
+  /// **'빨강'**
+  String get colorRed;
+
+  /// No description provided for @colorOrange.
+  ///
+  /// In ko, this message translates to:
+  /// **'주황'**
+  String get colorOrange;
+
+  /// No description provided for @colorYellow.
+  ///
+  /// In ko, this message translates to:
+  /// **'노랑'**
+  String get colorYellow;
+
+  /// No description provided for @colorGreen.
+  ///
+  /// In ko, this message translates to:
+  /// **'초록'**
+  String get colorGreen;
+
+  /// No description provided for @colorBlue.
+  ///
+  /// In ko, this message translates to:
+  /// **'파랑'**
+  String get colorBlue;
+
+  /// No description provided for @colorPurple.
+  ///
+  /// In ko, this message translates to:
+  /// **'보라'**
+  String get colorPurple;
+
+  /// No description provided for @colorBlack.
+  ///
+  /// In ko, this message translates to:
+  /// **'검정'**
+  String get colorBlack;
+
+  /// No description provided for @colorWhite.
+  ///
+  /// In ko, this message translates to:
+  /// **'흰색'**
+  String get colorWhite;
+
+  /// No description provided for @colorCustom.
+  ///
+  /// In ko, this message translates to:
+  /// **'고른 색'**
+  String get colorCustom;
+
+  /// No description provided for @editorPickColor.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 색…'**
+  String get editorPickColor;
+
+  /// No description provided for @colorDialogTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'색 고르기'**
+  String get colorDialogTitle;
+
+  /// No description provided for @colorHue.
+  ///
+  /// In ko, this message translates to:
+  /// **'색상'**
+  String get colorHue;
+
+  /// No description provided for @colorSaturation.
+  ///
+  /// In ko, this message translates to:
+  /// **'채도'**
+  String get colorSaturation;
+
+  /// No description provided for @colorBrightness.
+  ///
+  /// In ko, this message translates to:
+  /// **'밝기'**
+  String get colorBrightness;
+
+  /// No description provided for @colorHex.
+  ///
+  /// In ko, this message translates to:
+  /// **'색 코드'**
+  String get colorHex;
+
+  /// No description provided for @commonOk.
+  ///
+  /// In ko, this message translates to:
+  /// **'확인'**
+  String get commonOk;
+
+  /// No description provided for @editorToolCrop.
+  ///
+  /// In ko, this message translates to:
+  /// **'자르기'**
+  String get editorToolCrop;
+
+  /// No description provided for @editorResize.
+  ///
+  /// In ko, this message translates to:
+  /// **'크기 조절'**
+  String get editorResize;
+
+  /// No description provided for @editorCropApply.
+  ///
+  /// In ko, this message translates to:
+  /// **'적용'**
+  String get editorCropApply;
+
+  /// No description provided for @editorCropHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'영역을 끌어 고르세요 · Enter 적용 · Esc 취소'**
+  String get editorCropHint;
+
+  /// No description provided for @resizeWidth.
+  ///
+  /// In ko, this message translates to:
+  /// **'너비'**
+  String get resizeWidth;
+
+  /// No description provided for @resizeHeight.
+  ///
+  /// In ko, this message translates to:
+  /// **'높이'**
+  String get resizeHeight;
+
+  /// No description provided for @resizeLockAspect.
+  ///
+  /// In ko, this message translates to:
+  /// **'비율 유지'**
+  String get resizeLockAspect;
+
+  /// No description provided for @resizeError.
+  ///
+  /// In ko, this message translates to:
+  /// **'1에서 10000 사이의 숫자를 넣으세요'**
+  String get resizeError;
+
+  /// No description provided for @resizeBase.
+  ///
+  /// In ko, this message translates to:
+  /// **'100% = {width} × {height}'**
+  String resizeBase(int width, int height);
+
+  /// No description provided for @editorZoomIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'확대'**
+  String get editorZoomIn;
+
+  /// No description provided for @editorZoomOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'축소'**
+  String get editorZoomOut;
+
+  /// No description provided for @editorZoomActual.
+  ///
+  /// In ko, this message translates to:
+  /// **'실제 크기(100%)'**
+  String get editorZoomActual;
+
+  /// No description provided for @editorZoomFit.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞춤'**
+  String get editorZoomFit;
+
+  /// No description provided for @editorZoomFitTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'화면에 맞추기'**
+  String get editorZoomFitTooltip;
 }
 
 class _AppLocalizationsDelegate

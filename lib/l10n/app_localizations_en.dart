@@ -427,4 +427,184 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get homeDockIntro =>
       'Shrink to the dock and Snapdock becomes a small bar that stays on top of your windows and collects your captures. Click a thumbnail to copy it, or drag it into any app.';
+
+  @override
+  String get thumbEdit => 'Edit…';
+
+  @override
+  String get thumbRevert => 'Revert to original';
+
+  @override
+  String get editorTitle => 'Edit';
+
+  @override
+  String get editorDone => 'Done';
+
+  @override
+  String get editorBack => 'Back';
+
+  @override
+  String get editorUndo => 'Undo';
+
+  @override
+  String get editorRedo => 'Redo';
+
+  @override
+  String get editorRotateLeft => 'Rotate left';
+
+  @override
+  String get editorRotateRight => 'Rotate right';
+
+  @override
+  String get editorFlipHorizontal => 'Flip horizontally';
+
+  @override
+  String get editorFlipVertical => 'Flip vertically';
+
+  @override
+  String get editorDiscardTitle => 'Discard changes?';
+
+  @override
+  String get editorDiscardBody => 'Edits you haven\'t finished will be lost.';
+
+  @override
+  String get editorDiscardConfirm => 'Discard';
+
+  @override
+  String get settingsCopyOnDone => 'Copy to clipboard when you finish editing';
+
+  @override
+  String get editorToolSelect => 'Select';
+
+  @override
+  String get editorToolRect => 'Rectangle';
+
+  @override
+  String get editorToolEllipse => 'Ellipse';
+
+  @override
+  String get editorToolArrow => 'Arrow';
+
+  @override
+  String get editorToolLine => 'Line';
+
+  @override
+  String get editorToolPen => 'Pen';
+
+  @override
+  String get editorStrokeWidth => 'Width';
+
+  @override
+  String get editorWidthThin => 'Thin';
+
+  @override
+  String get editorWidthMedium => 'Medium';
+
+  @override
+  String get editorWidthThick => 'Thick';
+
+  @override
+  String get editorFill => 'Fill';
+
+  @override
+  String get editorFillNone => 'None';
+
+  @override
+  String get editorFillTranslucent => 'Tint';
+
+  @override
+  String get editorFillSolid => 'Solid';
+
+  @override
+  String get colorRed => 'Red';
+
+  @override
+  String get colorOrange => 'Orange';
+
+  @override
+  String get colorYellow => 'Yellow';
+
+  @override
+  String get colorGreen => 'Green';
+
+  @override
+  String get colorBlue => 'Blue';
+
+  @override
+  String get colorPurple => 'Purple';
+
+  @override
+  String get colorBlack => 'Black';
+
+  @override
+  String get colorWhite => 'White';
+
+  @override
+  String get colorCustom => 'Custom color';
+
+  @override
+  String get editorPickColor => 'Other color…';
+
+  @override
+  String get colorDialogTitle => 'Pick a color';
+
+  @override
+  String get colorHue => 'Hue';
+
+  @override
+  String get colorSaturation => 'Saturation';
+
+  @override
+  String get colorBrightness => 'Brightness';
+
+  @override
+  String get colorHex => 'Hex code';
+
+  @override
+  String get commonOk => 'OK';
+
+  @override
+  String get editorToolCrop => 'Crop';
+
+  @override
+  String get editorResize => 'Resize';
+
+  @override
+  String get editorCropApply => 'Apply';
+
+  @override
+  String get editorCropHint =>
+      'Drag to choose an area · Enter applies · Esc cancels';
+
+  @override
+  String get resizeWidth => 'Width';
+
+  @override
+  String get resizeHeight => 'Height';
+
+  @override
+  String get resizeLockAspect => 'Keep proportions';
+
+  @override
+  String get resizeError => 'Enter a number from 1 to 10000';
+
+  @override
+  String resizeBase(int width, int height) {
+    return '100% = $width × $height';
+  }
+
+  @override
+  String get editorZoomIn => 'Zoom in';
+
+  @override
+  String get editorZoomOut => 'Zoom out';
+
+  @override
+  String get editorZoomActual => 'Actual size (100%)';
+
+  @override
+  String get editorZoomFit => 'Fit';
+
+  @override
+  String get editorZoomFitTooltip => 'Fit to window';
 }
