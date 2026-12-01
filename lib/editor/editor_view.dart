@@ -1,18 +1,17 @@
 import 'dart:io' show Platform;
-import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../window/focus_tint.dart';
-import 'edit_document.dart';
-import 'edit_render.dart';
+import 'editor_canvas.dart';
 import 'editor_controller.dart';
+import 'editor_toolbar.dart';
 
-/// 편집기 화면: 머리줄(뒤로·실행 취소·복사·저장·완료), 도구 막대, 캔버스.
+/// 편집기 화면: 머리줄(뒤로·실행 취소·복사·저장·완료), 도구 막대, 속성 막대, 캔버스.
 class EditorView extends StatefulWidget {
   const EditorView({
     super.key,
@@ -45,6 +44,15 @@ class _EditorViewState extends State<EditorView> {
   bool _confirming = false;
 
   EditorController get editor => widget.editor;
+
+  static const _letters = {
+    'V': LogicalKeyboardKey.keyV,
+    'R': LogicalKeyboardKey.keyR,
+    'O': LogicalKeyboardKey.keyO,
+    'A': LogicalKeyboardKey.keyA,
+    'L': LogicalKeyboardKey.keyL,
+    'P': LogicalKeyboardKey.keyP,
+  };
 
   Future<void> _copy() async {
     await widget.onCopy();
@@ -84,6 +92,11 @@ class _EditorViewState extends State<EditorView> {
     await widget.onCancel();
   }
 
+  /// Esc는 끌기 취소·선택 해제·도구 해제를 먼저 하고, 할 일이 없을 때 편집기를 닫는다.
+  void _escape() {
+    if (!editor.escape()) _cancel();
+  }
+
   Map<ShortcutActivator, VoidCallback> _shortcuts() {
     final mac = Platform.isMacOS;
     SingleActivator command(LogicalKeyboardKey key, {bool shift = false}) =>
@@ -96,7 +109,11 @@ class _EditorViewState extends State<EditorView> {
       if (!mac) command(LogicalKeyboardKey.keyY): editor.redo,
       const SingleActivator(LogicalKeyboardKey.enter, includeRepeats: false): widget.onDone,
       const SingleActivator(LogicalKeyboardKey.numpadEnter, includeRepeats: false): widget.onDone,
-      const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false): _cancel,
+      const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false): _escape,
+      const SingleActivator(LogicalKeyboardKey.delete): editor.deleteSelected,
+      const SingleActivator(LogicalKeyboardKey.backspace): editor.deleteSelected,
+      for (final MapEntry(key: tool, value: letter) in toolShortcuts.entries)
+        SingleActivator(_letters[letter]!): () => editor.setTool(tool),
     };
   }
 
@@ -116,7 +133,7 @@ class _EditorViewState extends State<EditorView> {
             return Scaffold(
               appBar: AppBar(
                 flexibleSpace: const FocusTint(),
-                leading: IconButton(tooltip: '${l10n.editorBack} (Esc)', icon: const Icon(Icons.arrow_back_rounded), onPressed: _cancel),
+                leading: IconButton(tooltip: '${l10n.editorBack} (Esc)', icon: const AppIcon(AppIcons.back), onPressed: _cancel),
                 title: Row(
                   children: [
                     Text(l10n.editorTitle),
@@ -130,18 +147,18 @@ class _EditorViewState extends State<EditorView> {
                 actions: [
                   IconButton(
                     tooltip: '${l10n.editorUndo} (${mod}Z)',
-                    icon: const Icon(Icons.undo_rounded),
+                    icon: const AppIcon(AppIcons.undo),
                     onPressed: editor.canUndo ? editor.undo : null,
                   ),
                   IconButton(
                     tooltip: '${l10n.editorRedo} (${Platform.isMacOS ? '⇧⌘Z' : 'Ctrl+Y'})',
-                    icon: const Icon(Icons.redo_rounded),
+                    icon: const AppIcon(AppIcons.redo),
                     onPressed: editor.canRedo ? editor.redo : null,
                   ),
                   const SizedBox(width: AppSpacing.md),
-                  OutlinedButton.icon(onPressed: _copy, icon: const Icon(Icons.copy_rounded), label: Text(l10n.thumbCopy)),
+                  OutlinedButton.icon(onPressed: _copy, icon: const AppIcon(AppIcons.copy), label: Text(l10n.thumbCopy)),
                   const SizedBox(width: AppSpacing.sm),
-                  OutlinedButton.icon(onPressed: _save, icon: const Icon(Icons.download_rounded), label: Text(l10n.thumbSave)),
+                  OutlinedButton.icon(onPressed: _save, icon: const AppIcon(AppIcons.save), label: Text(l10n.thumbSave)),
                   const SizedBox(width: AppSpacing.sm),
                   FilledButton(onPressed: widget.onDone, child: Text(l10n.editorDone)),
                   const SizedBox(width: AppSpacing.md),
@@ -149,9 +166,10 @@ class _EditorViewState extends State<EditorView> {
               ),
               body: Column(
                 children: [
-                  _ToolBar(editor: editor),
+                  EditorToolBar(editor: editor),
+                  EditorStyleBar(editor: editor),
                   const Divider(height: 1),
-                  Expanded(child: _Canvas(editor: editor)),
+                  Expanded(child: EditorCanvas(editor: editor)),
                 ],
               ),
             );
@@ -160,115 +178,4 @@ class _EditorViewState extends State<EditorView> {
       ),
     );
   }
-}
-
-class _ToolBar extends StatelessWidget {
-  const _ToolBar({required this.editor});
-
-  final EditorController editor;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    Widget button(String tooltip, IconData icon, VoidCallback? onPressed, {int quarterTurns = 0}) => IconButton(
-          tooltip: tooltip,
-          icon: RotatedBox(quarterTurns: quarterTurns, child: Icon(icon)),
-          onPressed: onPressed,
-        );
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
-      child: Row(
-        children: [
-          button(l10n.editorRotateLeft, Icons.rotate_90_degrees_ccw_rounded, editor.rotateLeft),
-          button(l10n.editorRotateRight, Icons.rotate_90_degrees_cw_rounded, editor.rotateRight),
-          button(l10n.editorFlipHorizontal, Icons.flip_rounded, editor.flipHorizontally),
-          button(l10n.editorFlipVertical, Icons.flip_rounded, editor.flipVertically, quarterTurns: 1),
-          const Spacer(),
-          TextButton.icon(
-            onPressed: editor.document.isEmpty ? null : editor.revert,
-            icon: const Icon(Icons.restore_rounded),
-            label: Text(l10n.thumbRevert),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 결과를 화면에 맞춰 가운데에 보여 준다. 실제 픽셀보다 크게 늘리지는 않는다.
-class _Canvas extends StatelessWidget {
-  const _Canvas({required this.editor});
-
-  final EditorController editor;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
-    return ColoredBox(
-      color: scheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final size = editor.outputSize;
-            final scale = math.min(1 / pixelRatio, math.min(box.maxWidth / size.width, box.maxHeight / size.height));
-            return Center(
-              child: CustomPaint(
-                size: size * scale,
-                painter: _DocumentPainter(
-                  source: editor.source,
-                  document: editor.document,
-                  scale: scale,
-                  checkerLight: scheme.surface,
-                  checkerDark: scheme.outlineVariant,
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _DocumentPainter extends CustomPainter {
-  const _DocumentPainter({
-    required this.source,
-    required this.document,
-    required this.scale,
-    required this.checkerLight,
-    required this.checkerDark,
-  });
-
-  static const _square = 8.0;
-
-  final ui.Image source;
-  final EditDocument document;
-  final double scale;
-  final Color checkerLight;
-  final Color checkerDark;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.clipRect(Offset.zero & size);
-    // 투명한 부분(원형 캡처의 바깥)이 보이도록 체크무늬를 깐다.
-    canvas.drawRect(Offset.zero & size, Paint()..color = checkerLight);
-    final dark = Paint()..color = checkerDark;
-    for (var row = 0; row * _square < size.height; row++) {
-      for (var column = row % 2; column * _square < size.width; column += 2) {
-        canvas.drawRect(Rect.fromLTWH(column * _square, row * _square, _square, _square), dark);
-      }
-    }
-    canvas.scale(scale);
-    paintDocument(canvas, source, document, filterQuality: FilterQuality.medium);
-  }
-
-  @override
-  bool shouldRepaint(_DocumentPainter old) =>
-      old.source != source ||
-      old.document != document ||
-      old.scale != scale ||
-      old.checkerLight != checkerLight ||
-      old.checkerDark != checkerDark;
 }

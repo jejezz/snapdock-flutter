@@ -1,0 +1,212 @@
+import 'package:flutter/material.dart';
+
+import '../l10n/app_localizations.dart';
+import '../theme/app_icons.dart';
+import '../theme/app_theme.dart';
+import 'annotation.dart';
+import 'color_dialog.dart';
+import 'editor_controller.dart';
+
+/// 도구 단축키의 글자. 화면의 설명과 실제 단축키가 같은 곳을 본다.
+const toolShortcuts = {
+  EditTool.select: 'V',
+  EditTool.rect: 'R',
+  EditTool.ellipse: 'O',
+  EditTool.arrow: 'A',
+  EditTool.line: 'L',
+  EditTool.pen: 'P',
+};
+
+/// 도구 막대: 선택 | 도형 | 변형, 오른쪽 끝에 원본으로 되돌리기.
+class EditorToolBar extends StatelessWidget {
+  const EditorToolBar({super.key, required this.editor});
+
+  final EditorController editor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+
+    Widget tool(EditTool tool, String label, AppIconData icon) => IconButton(
+          tooltip: '$label (${toolShortcuts[tool]})',
+          isSelected: editor.tool == tool,
+          style: editor.tool == tool
+              ? IconButton.styleFrom(backgroundColor: scheme.primary, foregroundColor: scheme.onPrimary)
+              : null,
+          icon: AppIcon(icon),
+          onPressed: () => editor.setTool(tool),
+        );
+    Widget action(String tooltip, AppIconData icon, VoidCallback onPressed) => IconButton(
+          tooltip: tooltip,
+          icon: AppIcon(icon),
+          onPressed: onPressed,
+        );
+    const divider = SizedBox(height: 24, child: VerticalDivider(width: AppSpacing.lg));
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
+      child: Row(
+        children: [
+          tool(EditTool.select, l10n.editorToolSelect, AppIcons.select),
+          divider,
+          tool(EditTool.rect, l10n.editorToolRect, AppIcons.shapeRect),
+          tool(EditTool.ellipse, l10n.editorToolEllipse, AppIcons.shapeEllipse),
+          tool(EditTool.arrow, l10n.editorToolArrow, AppIcons.shapeArrow),
+          tool(EditTool.line, l10n.editorToolLine, AppIcons.shapeLine),
+          tool(EditTool.pen, l10n.editorToolPen, AppIcons.shapePen),
+          divider,
+          action(l10n.editorRotateLeft, AppIcons.rotateLeft, editor.rotateLeft),
+          action(l10n.editorRotateRight, AppIcons.rotateRight, editor.rotateRight),
+          action(l10n.editorFlipHorizontal, AppIcons.flipHorizontal, editor.flipHorizontally),
+          action(l10n.editorFlipVertical, AppIcons.flipVertical, editor.flipVertically),
+          const Spacer(),
+          TextButton.icon(
+            onPressed: editor.document.isEmpty ? null : editor.revert,
+            icon: const AppIcon(AppIcons.revert),
+            label: Text(l10n.thumbRevert),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 속성 막대: 지금 도구(또는 고른 도형)의 색·굵기·채우기. 보일 것이 없어도 높이는 지킨다.
+class EditorStyleBar extends StatelessWidget {
+  const EditorStyleBar({super.key, required this.editor});
+
+  static const height = 44.0;
+
+  static List<(Color, String)> palette(AppLocalizations l10n) => [
+        (ShapeStyle.defaultColor, l10n.colorRed),
+        (const Color(0xFFEF9F27), l10n.colorOrange),
+        (const Color(0xFFF2D335), l10n.colorYellow),
+        (const Color(0xFF639922), l10n.colorGreen),
+        (const Color(0xFF378ADD), l10n.colorBlue),
+        (const Color(0xFF7F77DD), l10n.colorPurple),
+        (const Color(0xFF000000), l10n.colorBlack),
+        (const Color(0xFFFFFFFF), l10n.colorWhite),
+      ];
+
+  final EditorController editor;
+
+  Future<void> _pickColor(BuildContext context) async {
+    final color = await showColorDialog(context, editor.activeStyle.color);
+    if (color != null) editor.setCustomColor(color);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = editor.activeKind;
+    if (kind == null) return const SizedBox(height: height);
+    final l10n = AppLocalizations.of(context);
+    final style = editor.activeStyle;
+    final labelStyle = Theme.of(context).textTheme.bodySmall;
+    final colors = palette(l10n);
+    final custom = editor.customColor;
+    const divider = SizedBox(height: 24, child: VerticalDivider(width: AppSpacing.xl));
+    const compact = ButtonStyle(visualDensity: VisualDensity(horizontal: -3, vertical: -3));
+
+    return SizedBox(
+      height: height,
+      width: double.infinity, // 내용이 짧아도 왼쪽부터 놓는다.
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        child: Row(
+          children: [
+            for (final (color, name) in colors)
+              _Swatch(color: color, name: name, selected: style.color == color, onTap: () => editor.setColor(color)),
+            if (custom != null && !colors.any((c) => c.$1 == custom))
+              _Swatch(color: custom, name: l10n.colorCustom, selected: style.color == custom, onTap: () => editor.setColor(custom)),
+            IconButton(
+              tooltip: l10n.editorPickColor,
+              visualDensity: VisualDensity.compact,
+              icon: const AppIcon(AppIcons.add),
+              onPressed: () => _pickColor(context),
+            ),
+            divider,
+            Text(l10n.editorStrokeWidth, style: labelStyle),
+            const SizedBox(width: AppSpacing.sm),
+            SegmentedButton<StrokeSize>(
+              showSelectedIcon: false,
+              style: compact,
+              segments: [
+                ButtonSegment(value: StrokeSize.thin, label: Text(l10n.editorWidthThin)),
+                ButtonSegment(value: StrokeSize.medium, label: Text(l10n.editorWidthMedium)),
+                ButtonSegment(value: StrokeSize.thick, label: Text(l10n.editorWidthThick)),
+              ],
+              selected: {style.width},
+              onSelectionChanged: (s) => editor.setStrokeSize(s.single),
+            ),
+            if (kind.fillable) ...[
+              divider,
+              Text(l10n.editorFill, style: labelStyle),
+              const SizedBox(width: AppSpacing.sm),
+              SegmentedButton<FillStyle>(
+                showSelectedIcon: false,
+                style: compact,
+                segments: [
+                  ButtonSegment(value: FillStyle.none, label: Text(l10n.editorFillNone)),
+                  ButtonSegment(value: FillStyle.translucent, label: Text(l10n.editorFillTranslucent)),
+                  ButtonSegment(value: FillStyle.solid, label: Text(l10n.editorFillSolid)),
+                ],
+                selected: {style.fill},
+                onSelectionChanged: (s) => editor.setFill(s.single),
+              ),
+            ],
+            if (editor.selected != null) ...[
+              divider,
+              IconButton(
+                tooltip: '${l10n.thumbRemove} (Delete)',
+                visualDensity: VisualDensity.compact,
+                icon: const AppIcon(AppIcons.delete),
+                onPressed: editor.deleteSelected,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Swatch extends StatelessWidget {
+  const _Swatch({required this.color, required this.name, required this.selected, required this.onTap});
+
+  final Color color;
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: name,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: name,
+        child: InkResponse(
+          onTap: onTap,
+          radius: 16,
+          child: Container(
+            width: 26,
+            height: 26,
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: selected ? scheme.primary : Colors.transparent, width: 2),
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle, border: Border.all(color: scheme.outline)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

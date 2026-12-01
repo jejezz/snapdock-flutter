@@ -931,6 +931,186 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'편집을 완료하면 클립보드에 복사'**
   String get settingsCopyOnDone;
+
+  /// No description provided for @editorToolSelect.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택'**
+  String get editorToolSelect;
+
+  /// No description provided for @editorToolRect.
+  ///
+  /// In ko, this message translates to:
+  /// **'사각형'**
+  String get editorToolRect;
+
+  /// No description provided for @editorToolEllipse.
+  ///
+  /// In ko, this message translates to:
+  /// **'원'**
+  String get editorToolEllipse;
+
+  /// No description provided for @editorToolArrow.
+  ///
+  /// In ko, this message translates to:
+  /// **'화살표'**
+  String get editorToolArrow;
+
+  /// No description provided for @editorToolLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'직선'**
+  String get editorToolLine;
+
+  /// No description provided for @editorToolPen.
+  ///
+  /// In ko, this message translates to:
+  /// **'펜'**
+  String get editorToolPen;
+
+  /// No description provided for @editorStrokeWidth.
+  ///
+  /// In ko, this message translates to:
+  /// **'굵기'**
+  String get editorStrokeWidth;
+
+  /// No description provided for @editorWidthThin.
+  ///
+  /// In ko, this message translates to:
+  /// **'얇게'**
+  String get editorWidthThin;
+
+  /// No description provided for @editorWidthMedium.
+  ///
+  /// In ko, this message translates to:
+  /// **'보통'**
+  String get editorWidthMedium;
+
+  /// No description provided for @editorWidthThick.
+  ///
+  /// In ko, this message translates to:
+  /// **'굵게'**
+  String get editorWidthThick;
+
+  /// No description provided for @editorFill.
+  ///
+  /// In ko, this message translates to:
+  /// **'채우기'**
+  String get editorFill;
+
+  /// No description provided for @editorFillNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'없음'**
+  String get editorFillNone;
+
+  /// No description provided for @editorFillTranslucent.
+  ///
+  /// In ko, this message translates to:
+  /// **'반투명'**
+  String get editorFillTranslucent;
+
+  /// No description provided for @editorFillSolid.
+  ///
+  /// In ko, this message translates to:
+  /// **'채움'**
+  String get editorFillSolid;
+
+  /// No description provided for @colorRed.
+  ///
+  /// In ko, this message translates to:
+  /// **'빨강'**
+  String get colorRed;
+
+  /// No description provided for @colorOrange.
+  ///
+  /// In ko, this message translates to:
+  /// **'주황'**
+  String get colorOrange;
+
+  /// No description provided for @colorYellow.
+  ///
+  /// In ko, this message translates to:
+  /// **'노랑'**
+  String get colorYellow;
+
+  /// No description provided for @colorGreen.
+  ///
+  /// In ko, this message translates to:
+  /// **'초록'**
+  String get colorGreen;
+
+  /// No description provided for @colorBlue.
+  ///
+  /// In ko, this message translates to:
+  /// **'파랑'**
+  String get colorBlue;
+
+  /// No description provided for @colorPurple.
+  ///
+  /// In ko, this message translates to:
+  /// **'보라'**
+  String get colorPurple;
+
+  /// No description provided for @colorBlack.
+  ///
+  /// In ko, this message translates to:
+  /// **'검정'**
+  String get colorBlack;
+
+  /// No description provided for @colorWhite.
+  ///
+  /// In ko, this message translates to:
+  /// **'흰색'**
+  String get colorWhite;
+
+  /// No description provided for @colorCustom.
+  ///
+  /// In ko, this message translates to:
+  /// **'고른 색'**
+  String get colorCustom;
+
+  /// No description provided for @editorPickColor.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 색…'**
+  String get editorPickColor;
+
+  /// No description provided for @colorDialogTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'색 고르기'**
+  String get colorDialogTitle;
+
+  /// No description provided for @colorHue.
+  ///
+  /// In ko, this message translates to:
+  /// **'색상'**
+  String get colorHue;
+
+  /// No description provided for @colorSaturation.
+  ///
+  /// In ko, this message translates to:
+  /// **'채도'**
+  String get colorSaturation;
+
+  /// No description provided for @colorBrightness.
+  ///
+  /// In ko, this message translates to:
+  /// **'밝기'**
+  String get colorBrightness;
+
+  /// No description provided for @colorHex.
+  ///
+  /// In ko, this message translates to:
+  /// **'색 코드'**
+  String get colorHex;
+
+  /// No description provided for @commonOk.
+  ///
+  /// In ko, this message translates to:
+  /// **'확인'**
+  String get commonOk;
 }
 
 class _AppLocalizationsDelegate

@@ -8,6 +8,7 @@ import 'package:flutter_drag_out/flutter_drag_out.dart';
 import '../capture/capture_controller.dart';
 import '../capture/capture_service.dart';
 import '../l10n/app_localizations.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 
 /// 캡처 한 건의 썸네일. 누르면 클립보드에 복사하고, 올리면 ✕가 나타난다.
@@ -213,8 +214,8 @@ class _CaptureThumbState extends State<CaptureThumb> {
                       color: scheme.primary.withValues(alpha: 0.85),
                       borderRadius: BorderRadius.circular(AppRadius.button - 2),
                     ),
-                    child: Icon(
-                      Icons.check_rounded,
+                    child: AppIcon(
+                      AppIcons.check,
                       color: scheme.onPrimary,
                       size: (widget.width * 0.45).clamp(14, 28),
                     ),
@@ -225,7 +226,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
                   top: -6,
                   left: -6,
                   child: _Badge(
-                    icon: Icons.edit_rounded,
+                    icon: AppIcons.edit,
                     tooltip: l10n.thumbEdit,
                     onTap: () => widget.controller.requestEdit(widget.item),
                   ),
@@ -240,7 +241,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
                       widget.onHint == null ? null : l10n.thumbCopy,
                     ),
                     child: _Badge(
-                      icon: Icons.close_rounded,
+                      icon: AppIcons.close,
                       onTap: () => widget.controller.remove(widget.item),
                     ),
                   ),
@@ -257,7 +258,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
 class _Badge extends StatelessWidget {
   const _Badge({required this.icon, required this.onTap, this.tooltip});
 
-  final IconData icon;
+  final AppIconData icon;
   final VoidCallback onTap;
   final String? tooltip;
 
@@ -274,7 +275,7 @@ class _Badge extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: scheme.outline),
         ),
-        child: Icon(icon, size: 11, color: scheme.onSurface),
+        child: AppIcon(icon, size: 11, color: scheme.onSurface),
       ),
     );
     final message = tooltip;

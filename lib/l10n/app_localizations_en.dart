@@ -472,4 +472,94 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCopyOnDone => 'Copy to clipboard when you finish editing';
+
+  @override
+  String get editorToolSelect => 'Select';
+
+  @override
+  String get editorToolRect => 'Rectangle';
+
+  @override
+  String get editorToolEllipse => 'Ellipse';
+
+  @override
+  String get editorToolArrow => 'Arrow';
+
+  @override
+  String get editorToolLine => 'Line';
+
+  @override
+  String get editorToolPen => 'Pen';
+
+  @override
+  String get editorStrokeWidth => 'Width';
+
+  @override
+  String get editorWidthThin => 'Thin';
+
+  @override
+  String get editorWidthMedium => 'Medium';
+
+  @override
+  String get editorWidthThick => 'Thick';
+
+  @override
+  String get editorFill => 'Fill';
+
+  @override
+  String get editorFillNone => 'None';
+
+  @override
+  String get editorFillTranslucent => 'Tint';
+
+  @override
+  String get editorFillSolid => 'Solid';
+
+  @override
+  String get colorRed => 'Red';
+
+  @override
+  String get colorOrange => 'Orange';
+
+  @override
+  String get colorYellow => 'Yellow';
+
+  @override
+  String get colorGreen => 'Green';
+
+  @override
+  String get colorBlue => 'Blue';
+
+  @override
+  String get colorPurple => 'Purple';
+
+  @override
+  String get colorBlack => 'Black';
+
+  @override
+  String get colorWhite => 'White';
+
+  @override
+  String get colorCustom => 'Custom color';
+
+  @override
+  String get editorPickColor => 'Other color…';
+
+  @override
+  String get colorDialogTitle => 'Pick a color';
+
+  @override
+  String get colorHue => 'Hue';
+
+  @override
+  String get colorSaturation => 'Saturation';
+
+  @override
+  String get colorBrightness => 'Brightness';
+
+  @override
+  String get colorHex => 'Hex code';
+
+  @override
+  String get commonOk => 'OK';
 }

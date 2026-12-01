@@ -35,6 +35,7 @@ import 'settings/app_settings.dart';
 import 'settings/capture_settings.dart';
 import 'settings/launch_at_startup.dart';
 import 'settings/settings_dialog.dart';
+import 'theme/app_icons.dart';
 import 'theme/app_theme.dart';
 import 'tray/tray_controller.dart';
 import 'update/update_scope.dart';
@@ -477,7 +478,14 @@ class _HomeScreenState extends State<HomeScreen> {
     _editorBusy = true;
     try {
       // 이미지를 먼저 읽어 두어야 빈 화면이 비치지 않는다.
-      final editor = await EditorController.open(item);
+      final settings = widget.captureSettings;
+      final editor = await EditorController.open(
+        item,
+        style: settings.editorStyle,
+        customColor: settings.editorCustomColor,
+        onStyleChanged: settings.setEditorStyle,
+        onCustomColorChanged: settings.setEditorCustomColor,
+      );
       if (editor == null) return;
       if (!mounted) return editor.dispose();
 
@@ -636,12 +644,12 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             tooltip: l10n.dockShrinkTooltip,
-            icon: const Icon(Icons.close_fullscreen_rounded),
+            icon: const AppIcon(AppIcons.shrink),
             onPressed: _enterDock,
           ),
           PopupMenuButton<SaveFolder>(
             tooltip: l10n.openFolderTooltip,
-            icon: const Icon(Icons.folder_open_rounded),
+            icon: const AppIcon(AppIcons.folderOpen),
             onSelected: _captures.openSaveFolder,
             itemBuilder: (_) => [
               PopupMenuItem(value: SaveFolder.pictures, child: Text(l10n.openPicturesFolder)),
@@ -650,12 +658,12 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           IconButton(
             tooltip: l10n.settingsTooltip,
-            icon: const Icon(Icons.settings_rounded),
+            icon: const AppIcon(AppIcons.settings),
             onPressed: () => showCaptureSettingsDialog(context, widget.captureSettings),
           ),
           IconButton(
             tooltip: l10n.aboutTooltip,
-            icon: const Icon(Icons.info_outline_rounded),
+            icon: const AppIcon(AppIcons.info),
             onPressed: widget.onAbout,
           ),
           const SizedBox(width: AppSpacing.sm),
@@ -697,7 +705,7 @@ class _PermissionBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.shield_outlined, color: scheme.onErrorContainer),
+            AppIcon(AppIcons.permission, color: scheme.onErrorContainer),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
@@ -746,17 +754,17 @@ class _CaptureBar extends StatelessWidget {
           segments: [
             ButtonSegment(
               value: CaptureShape.rect,
-              icon: const Icon(Icons.crop_square_rounded),
+              icon: const AppIcon(AppIcons.shapeRect),
               tooltip: l10n.shapeRect,
             ),
             ButtonSegment(
               value: CaptureShape.circle,
-              icon: const Icon(Icons.circle_outlined),
+              icon: const AppIcon(AppIcons.shapeEllipse),
               tooltip: l10n.shapeCircle,
             ),
             ButtonSegment(
               value: CaptureShape.window,
-              icon: const Icon(Icons.web_asset_rounded),
+              icon: const AppIcon(AppIcons.shapeWindow),
               tooltip: l10n.shapeWindow,
             ),
           ],
@@ -845,7 +853,7 @@ class _DockIntro extends StatelessWidget {
               const SizedBox(height: AppSpacing.md),
               OutlinedButton.icon(
                 onPressed: onShrink,
-                icon: const Icon(Icons.close_fullscreen_rounded),
+                icon: const AppIcon(AppIcons.shrink),
                 label: Text(l10n.dockShrinkTooltip),
               ),
             ],
@@ -894,7 +902,7 @@ class _CaptureGrid extends StatelessWidget {
               const Spacer(),
               TextButton.icon(
                 onPressed: () => _confirmClearAll(context, controller),
-                icon: const Icon(Icons.delete_sweep_outlined),
+                icon: const AppIcon(AppIcons.clearAll),
                 label: Text(AppLocalizations.of(context).clearAllButton),
               ),
             ],

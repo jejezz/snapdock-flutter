@@ -461,4 +461,94 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsCopyOnDone => '편집을 완료하면 클립보드에 복사';
+
+  @override
+  String get editorToolSelect => '선택';
+
+  @override
+  String get editorToolRect => '사각형';
+
+  @override
+  String get editorToolEllipse => '원';
+
+  @override
+  String get editorToolArrow => '화살표';
+
+  @override
+  String get editorToolLine => '직선';
+
+  @override
+  String get editorToolPen => '펜';
+
+  @override
+  String get editorStrokeWidth => '굵기';
+
+  @override
+  String get editorWidthThin => '얇게';
+
+  @override
+  String get editorWidthMedium => '보통';
+
+  @override
+  String get editorWidthThick => '굵게';
+
+  @override
+  String get editorFill => '채우기';
+
+  @override
+  String get editorFillNone => '없음';
+
+  @override
+  String get editorFillTranslucent => '반투명';
+
+  @override
+  String get editorFillSolid => '채움';
+
+  @override
+  String get colorRed => '빨강';
+
+  @override
+  String get colorOrange => '주황';
+
+  @override
+  String get colorYellow => '노랑';
+
+  @override
+  String get colorGreen => '초록';
+
+  @override
+  String get colorBlue => '파랑';
+
+  @override
+  String get colorPurple => '보라';
+
+  @override
+  String get colorBlack => '검정';
+
+  @override
+  String get colorWhite => '흰색';
+
+  @override
+  String get colorCustom => '고른 색';
+
+  @override
+  String get editorPickColor => '다른 색…';
+
+  @override
+  String get colorDialogTitle => '색 고르기';
+
+  @override
+  String get colorHue => '색상';
+
+  @override
+  String get colorSaturation => '채도';
+
+  @override
+  String get colorBrightness => '밝기';
+
+  @override
+  String get colorHex => '색 코드';
+
+  @override
+  String get commonOk => '확인';
 }

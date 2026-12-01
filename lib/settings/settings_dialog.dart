@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import 'app_settings.dart';
 import 'capture_settings.dart';
@@ -54,14 +55,14 @@ class _SettingsDialogState extends State<_SettingsDialog> {
         _Section.metadata => l10n.settingsMetadataSection,
       };
 
-  IconData _icon(_Section section) => switch (section) {
-        _Section.display => Icons.palette_outlined,
-        _Section.language => Icons.language_rounded,
-        _Section.general => Icons.tune_rounded,
-        _Section.shortcuts => Icons.keyboard_outlined,
-        _Section.recording => Icons.videocam_outlined,
-        _Section.folders => Icons.folder_outlined,
-        _Section.metadata => Icons.info_outline_rounded,
+  AppIconData _icon(_Section section) => switch (section) {
+        _Section.display => AppIcons.palette,
+        _Section.language => AppIcons.language,
+        _Section.general => AppIcons.general,
+        _Section.shortcuts => AppIcons.shortcuts,
+        _Section.recording => AppIcons.recording,
+        _Section.folders => AppIcons.folder,
+        _Section.metadata => AppIcons.info,
       };
 
   @override
@@ -121,7 +122,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                             padding: const EdgeInsets.only(right: AppSpacing.sm),
                             child: ChoiceChip(
                               showCheckmark: false,
-                              avatar: Icon(_icon(section), size: 18),
+                              avatar: AppIcon(_icon(section), size: 18),
                               label: Text(_title(l10n, section)),
                               selected: section == _selected,
                               onSelected: (_) => setState(() => _selected = section),
@@ -150,9 +151,9 @@ class _SettingsDialogState extends State<_SettingsDialog> {
             _SectionTitle(l10n.settingsBrightness),
             SegmentedButton<ThemeMode>(
               segments: [
-                ButtonSegment(value: ThemeMode.system, icon: const Icon(Icons.brightness_auto_rounded), label: Text(l10n.themeSystem)),
-                ButtonSegment(value: ThemeMode.light, icon: const Icon(Icons.light_mode_rounded), label: Text(l10n.themeLight)),
-                ButtonSegment(value: ThemeMode.dark, icon: const Icon(Icons.dark_mode_rounded), label: Text(l10n.themeDark)),
+                ButtonSegment(value: ThemeMode.system, icon: const AppIcon(AppIcons.themeSystem), label: Text(l10n.themeSystem)),
+                ButtonSegment(value: ThemeMode.light, icon: const AppIcon(AppIcons.themeLight), label: Text(l10n.themeLight)),
+                ButtonSegment(value: ThemeMode.dark, icon: const AppIcon(AppIcons.themeDark), label: Text(l10n.themeDark)),
               ],
               selected: {app.themeMode},
               onSelectionChanged: (s) => app.setThemeMode(s.single),
@@ -168,7 +169,7 @@ class _SettingsDialogState extends State<_SettingsDialog> {
                     selected: app.palette == palette,
                     onSelected: (_) => app.setPalette(palette),
                     avatar: palette == ColorPalette.highContrast
-                        ? const Icon(Icons.contrast_rounded, size: 18)
+                        ? const AppIcon(AppIcons.highContrast, size: 18)
                         : CircleAvatar(backgroundColor: palette.primaryFor(theme.brightness)),
                     label: Text(_paletteLabel(l10n, palette)),
                   ),

@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 
+import 'annotation.dart';
+
 /// 원본에 적용하는 변형. 먼저 좌우로 뒤집고([flipped]), 그다음 시계 방향으로 [quarterTurns]번 돌린다.
 /// 회전과 반전을 몇 번 어떤 순서로 해도 이 8가지 상태 중 하나가 된다.
 @immutable
@@ -44,6 +46,20 @@ class ImageTransform {
     return Float64List.fromList([a, b, 0, 0, c, d, 0, 0, 0, 0, 1, 0, tx, ty, 0, 1]);
   }
 
+  /// [matrix]의 반대: 결과 좌표의 점이 원본의 어디인가.
+  Offset toSource(Offset output, Size source) {
+    final m = matrix(source);
+    final x = output.dx - m[12], y = output.dy - m[13];
+    // 회전·반전만 하는 행렬이라 역행렬은 전치행렬이다.
+    return Offset(m[0] * x + m[1] * y, m[4] * x + m[5] * y);
+  }
+
+  /// 원본의 점이 결과에서 어디인가.
+  Offset toOutput(Offset point, Size source) {
+    final m = matrix(source);
+    return Offset(m[0] * point.dx + m[4] * point.dy + m[12], m[1] * point.dx + m[5] * point.dy + m[13]);
+  }
+
   @override
   bool operator ==(Object other) => other is ImageTransform && other.quarterTurns == quarterTurns && other.flipped == flipped;
 
@@ -57,19 +73,26 @@ class ImageTransform {
 /// 원본 위에 쌓은 편집 내용. 결과 PNG는 원본에 이 문서를 그린 것이라 언제든 다시 고치거나 되돌릴 수 있다.
 @immutable
 class EditDocument {
-  const EditDocument({this.transform = ImageTransform.identity});
+  const EditDocument({this.transform = ImageTransform.identity, this.shapes = const []});
 
   final ImageTransform transform;
 
-  /// 원본 그대로인가.
-  bool get isEmpty => transform.isIdentity;
+  /// 그린 순서(뒤의 것이 위에 온다). 바꿀 때는 새 목록을 만든다.
+  final List<Annotation> shapes;
 
-  EditDocument copyWith({ImageTransform? transform}) => EditDocument(transform: transform ?? this.transform);
+  /// 원본 그대로인가.
+  bool get isEmpty => transform.isIdentity && shapes.isEmpty;
+
+  EditDocument copyWith({ImageTransform? transform, List<Annotation>? shapes}) => EditDocument(
+        transform: transform ?? this.transform,
+        shapes: shapes == null ? this.shapes : List.unmodifiable(shapes),
+      );
 
   Map<String, Object> toJson() => {
         'version': 1,
         'turns': transform.quarterTurns,
         'flipped': transform.flipped,
+        if (shapes.isNotEmpty) 'shapes': [for (final s in shapes) s.toJson()],
       };
 
   static EditDocument fromJson(Map<String, Object?> json) => EditDocument(
@@ -77,11 +100,15 @@ class EditDocument {
           quarterTurns: (json['turns']! as int) % 4,
           flipped: json['flipped']! as bool,
         ),
+        shapes: List.unmodifiable([
+          for (final raw in (json['shapes'] as List<Object?>? ?? const []))
+            ?Annotation.fromJson((raw! as Map).cast<String, Object?>()),
+        ]),
       );
 
   @override
-  bool operator ==(Object other) => other is EditDocument && other.transform == transform;
+  bool operator ==(Object other) => other is EditDocument && other.transform == transform && listEquals(other.shapes, shapes);
 
   @override
-  int get hashCode => transform.hashCode;
+  int get hashCode => Object.hash(transform, Object.hashAll(shapes));
 }

@@ -8,6 +8,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'app_icons.dart';
+
 abstract final class AppColors {
   // Dark
   static const bg = Color(0xFF0A0E14);
@@ -390,6 +392,11 @@ abstract final class AppTheme {
         ),
       ),
       focusColor: scheme.primary.withValues(alpha: 0.18),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const AppIcon(AppIcons.back),
+        closeButtonIconBuilder: (_) => const AppIcon(AppIcons.close),
+      ),
+      segmentedButtonTheme: const SegmentedButtonThemeData(selectedIcon: AppIcon(AppIcons.check)),
     );
   }
 }

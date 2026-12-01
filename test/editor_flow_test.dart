@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,8 @@ import 'package:snapdock/capture/capture_controller.dart';
 import 'package:snapdock/capture/capture_service.dart';
 import 'package:snapdock/dock/capture_thumb.dart';
 import 'package:snapdock/dock/dock_view.dart';
+import 'package:snapdock/editor/annotation.dart';
+import 'package:snapdock/editor/editor_canvas.dart';
 import 'package:snapdock/editor/editor_view.dart';
 import 'package:snapdock/l10n/app_localizations.dart';
 import 'package:snapdock/main.dart';
@@ -178,6 +181,46 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('draw with the mouse: shortcut, drag, restyle, Escape, done', (tester) async {
+    await start(tester, dock: false);
+    unawaited(captures.capture());
+    await settle(tester);
+    expect(find.text('굵기'), findsNothing, reason: 'nothing to style with the select tool');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.pump();
+    expect(find.text('채우기'), findsOneWidget);
+
+    // 40×20 이미지는 늘리지 않고 캔버스 가운데에 놓인다. 가운데에서 끌면 원본의 가운데부터다.
+    final center = tester.getCenter(find.byType(EditorCanvas));
+    await tester.dragFrom(center, const Offset(10, 6), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+
+    await tester.tap(find.byTooltip('파랑'));
+    await tester.tap(find.text('굵게'));
+    await tester.pump();
+
+    // Esc 두 번은 선택과 도구를 놓을 뿐 편집기를 닫지 않는다.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(find.byType(EditorView), findsOneWidget);
+    expect(find.text('변경을 버릴까요?'), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+
+    final shape = captures.items.single.edit!.shapes.single;
+    expect(shape.kind, ShapeKind.rect);
+    expect(shape.points, const [Offset(20, 10), Offset(30, 16)]);
+    expect(shape.style.width, StrokeSize.thick);
+    expect(settings.editorStyle, shape.style);
+    expect(service.copied.length, 1);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(CaptureController.deleteDelay);
   });
 
   testWidgets('calling the dock while editing keeps the edit', (tester) async {

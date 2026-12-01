@@ -14,6 +14,10 @@ void paintDocument(
   canvas.save();
   canvas.transform(document.transform.matrix(size));
   canvas.drawImage(source, ui.Offset.zero, ui.Paint()..filterQuality = filterQuality);
+  // 도형은 원본 좌표라서 이미지와 같은 변형 안에서 그린다.
+  for (final shape in document.shapes) {
+    shape.paint(canvas);
+  }
   canvas.restore();
 }
 
