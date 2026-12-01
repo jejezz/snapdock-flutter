@@ -562,4 +562,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonOk => 'OK';
+
+  @override
+  String get editorToolCrop => 'Crop';
+
+  @override
+  String get editorResize => 'Resize';
+
+  @override
+  String get editorCropApply => 'Apply';
+
+  @override
+  String get editorCropHint =>
+      'Drag to choose an area · Enter applies · Esc cancels';
+
+  @override
+  String get resizeWidth => 'Width';
+
+  @override
+  String get resizeHeight => 'Height';
+
+  @override
+  String get resizeLockAspect => 'Keep proportions';
+
+  @override
+  String get resizeError => 'Enter a number from 1 to 10000';
+
+  @override
+  String resizeBase(int width, int height) {
+    return '100% = $width × $height';
+  }
 }

@@ -223,6 +223,72 @@ void main() {
     await tester.pump(CaptureController.deleteDelay);
   });
 
+  testWidgets('crop with the mouse, Enter applies, then resize and done', (tester) async {
+    await start(tester, dock: false);
+    unawaited(captures.capture());
+    await settle(tester);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
+    await tester.pump();
+    expect(find.text('적용'), findsOneWidget);
+    final center = tester.getCenter(find.byType(EditorCanvas));
+    // 40×20 이미지의 가운데에서 끌어 오른쪽 아래 10×6을 고른다.
+    await tester.dragFrom(center, const Offset(10, 6), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    expect(find.text('10 × 6'), findsOneWidget, reason: 'the header shows the result size');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(find.byType(EditorView), findsOneWidget, reason: 'Enter applies the crop, it does not finish');
+    expect(find.text('적용'), findsNothing);
+
+    await tester.tap(find.byTooltip('크기 조절'));
+    await settle(tester);
+    await tester.tap(find.text('200%'));
+    await tester.tap(find.text('확인'));
+    await settle(tester);
+    expect(find.text('20 × 12'), findsOneWidget);
+
+    await tester.tap(find.text('완료'));
+    await settle(tester);
+    final item = captures.items.single;
+    expect([item.width, item.height], [20, 12]);
+    expect(item.edit!.crop, const Rect.fromLTWH(20, 10, 10, 6));
+    expect(service.copied.length, 1);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(CaptureController.deleteDelay);
+  });
+
+  testWidgets('the crop buttons cancel and apply', (tester) async {
+    await start(tester, dock: false);
+    unawaited(captures.capture());
+    await settle(tester);
+    final center = tester.getCenter(find.byType(EditorCanvas));
+
+    await tester.tap(find.byTooltip('자르기 (C)'));
+    await tester.pump();
+    await tester.dragFrom(center, const Offset(10, 6), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await tester.tap(find.widgetWithText(TextButton, '취소'));
+    await tester.pump();
+    expect(find.text('40 × 20'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('자르기 (C)'));
+    await tester.pump();
+    await tester.dragFrom(center, const Offset(10, 6), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    // 영역을 고른 뒤에도 그림은 제자리라서, 방금 끝난 모서리를 다시 잡을 수 있다.
+    expect(tester.getCenter(find.byType(EditorCanvas)), center);
+    await tester.dragFrom(center + const Offset(10, 6), const Offset(4, 2), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+    await tester.tap(find.text('적용'));
+    await tester.pump();
+    expect(find.text('14 × 8'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('calling the dock while editing keeps the edit', (tester) async {
     await start(tester, dock: false);
     unawaited(captures.capture());

@@ -70,6 +70,17 @@ class _Drag {
   bool moved = false;
 }
 
+class _CropDrag {
+  _CropDrag(this.target, this.start, this.base);
+
+  final PointerTarget target;
+  final ui.Offset start;
+
+  /// 끌기 시작할 때의 영역.
+  final ui.Rect base;
+  bool moved = false;
+}
+
 /// 편집기 한 번의 상태: 원본 이미지, 지금 문서, 고른 도구와 도형, 실행 취소 기록.
 ///
 /// 마우스 입력([pointerDown] 등)의 좌표는 모두 **원본 이미지**의 픽셀이다.
@@ -110,6 +121,10 @@ class EditorController extends ChangeNotifier {
   int? _selected;
   _Drag? _drag;
 
+  /// 자르기 화면에서 고르는 중인 영역(원본 좌표). null이면 자르기 중이 아니다.
+  ui.Rect? _crop;
+  _CropDrag? _cropDrag;
+
   /// [item]의 원본을 읽어 편집을 시작한다. 이미지가 아니거나 파일을 읽을 수 없으면 null.
   static Future<EditorController?> open(
     CaptureItem item, {
@@ -144,6 +159,8 @@ class EditorController extends ChangeNotifier {
 
   /// 화면에 보여 줄 문서: 끄는 중이면 그 모양까지.
   EditDocument get preview {
+    // 자르는 동안은 전체를 보여 주어야 영역을 다시 넓힐 수 있다.
+    if (_crop != null) return _document.uncropped();
     final drag = _drag;
     if (drag == null || !drag.moved) return _document;
     final shapes = [..._document.shapes];
@@ -171,18 +188,71 @@ class EditorController extends ChangeNotifier {
   /// 고른 도형 (끄는 중이면 지금 모양).
   Annotation? get selected {
     final index = _selected;
+    if (_crop != null) return null;
     final shapes = preview.shapes;
     return index == null || index >= shapes.length ? null : shapes[index];
   }
 
-  /// 속성 막대가 보여 줄 대상: 고른 도형이 있으면 그것, 아니면 그리기 도구. 둘 다 없으면 null.
-  ShapeKind? get activeKind => selected?.kind ?? _tool.shape;
+  /// 속성 막대가 보여 줄 대상: 고른 도형이 있으면 그것, 아니면 그리기 도구. 둘 다 없거나 자르는 중이면 null.
+  ShapeKind? get activeKind => cropping ? null : selected?.kind ?? _tool.shape;
   ShapeStyle get activeStyle => selected?.style ?? _style;
 
   ui.Size get sourceSize => ui.Size(source.width.toDouble(), source.height.toDouble());
 
-  /// 결과 이미지의 크기(픽셀).
-  ui.Size get outputSize => _document.transform.outputSize(sourceSize);
+  /// 결과 이미지의 크기(픽셀). 자르는 중이면 지금 고른 영역을 적용했을 때의 크기.
+  ui.Size get outputSize => (cropping ? _document.withCrop(_crop) : _document).outputSize(sourceSize);
+
+  /// 크기 조절을 하지 않았을 때의 크기 (크기 조절의 100%).
+  ui.Size get unscaledSize => _document.withScale(1, 1).outputSize(sourceSize);
+
+  bool get cropping => _crop != null;
+  ui.Rect? get cropDraft => _crop;
+
+  /// 도형이나 자르기 영역을 끄는 중인가.
+  bool get dragging => _drag != null || _cropDrag != null;
+
+  /// 결과 픽셀 하나가 원본의 몇 픽셀인가 (화면의 거리를 원본 좌표로 옮길 때).
+  double get sourcePerOutput {
+    final shown = preview;
+    return 2 / (shown.scaleX + shown.scaleY);
+  }
+
+  void startCrop() {
+    if (cropping) return;
+    cancelDrag();
+    _selected = null;
+    _crop = _document.cropRect(sourceSize);
+    notifyListeners();
+  }
+
+  void cancelCrop() {
+    if (!cropping) return;
+    _crop = null;
+    _cropDrag = null;
+    notifyListeners();
+  }
+
+  /// 고른 영역으로 자른다. 전체를 골랐으면 자르기를 없앤다.
+  void applyCrop() {
+    final crop = _crop;
+    if (crop == null) return;
+    _crop = null;
+    _cropDrag = null;
+    _push(_document.withCrop(crop == ui.Offset.zero & sourceSize ? null : crop));
+    notifyListeners();
+  }
+
+  /// 결과를 [width]×[height] 픽셀로 만든다 (화면에 보이는 방향 기준).
+  void resize(int width, int height) {
+    cancelCrop();
+    cancelDrag();
+    final turned = _document.transform.quarterTurns.isOdd;
+    int side(int v) => v.clamp(1, EditDocument.maxSide);
+    final crop = _document.cropRect(sourceSize);
+    final x = side(turned ? height : width) / crop.width, y = side(turned ? width : height) / crop.height;
+    _push(_document.withScale(x, y));
+    notifyListeners();
+  }
 
   bool get dirty => _document != initial;
   bool get canUndo => _undo.isNotEmpty;
@@ -195,6 +265,7 @@ class EditorController extends ChangeNotifier {
 
   /// 원본 그대로로 되돌린다. 실행 취소로 다시 가져올 수 있다.
   void revert() {
+    cancelCrop();
     cancelDrag();
     _selected = null;
     _push(const EditDocument());
@@ -202,6 +273,7 @@ class EditorController extends ChangeNotifier {
   }
 
   void setTool(EditTool tool) {
+    cancelCrop();
     cancelDrag();
     _tool = tool;
     // 그리기 도구를 고르면 앞서 고른 도형은 놓는다.
@@ -239,10 +311,12 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Esc 한 번: 끌기 취소 → 선택 해제 → 선택 도구. 할 일이 없으면 false (편집기를 닫을 차례).
+  /// Esc 한 번: 끌기 취소 → 자르기 취소 → 선택 해제 → 선택 도구. 할 일이 없으면 false (편집기를 닫을 차례).
   bool escape() {
-    if (_drag != null) {
+    if (dragging) {
       cancelDrag();
+    } else if (cropping) {
+      cancelCrop();
     } else if (_selected != null) {
       _selected = null;
     } else if (_tool != EditTool.select) {
@@ -256,6 +330,13 @@ class EditorController extends ChangeNotifier {
 
   /// [point]를 누르면 무슨 일이 일어나는가. [tolerance]는 도형을 잡는 여유, [handleRadius]는 앵커의 반지름.
   PointerTarget targetAt(ui.Offset point, {required double tolerance, required double handleRadius}) {
+    final crop = _crop;
+    if (crop != null) {
+      final handle = _handleAt(_box(crop), point, handleRadius);
+      if (handle != null) return HandleTarget(handle);
+      // 전체를 고른 상태에서는 안쪽을 끌어 새 영역을 만든다.
+      return crop.contains(point) && crop != ui.Offset.zero & sourceSize ? const MoveTarget() : const DrawTarget();
+    }
     final shape = selected;
     if (shape != null) {
       final handle = _handleAt(shape, point, handleRadius);
@@ -267,8 +348,13 @@ class EditorController extends ChangeNotifier {
   }
 
   void pointerDown(ui.Offset point, {required double tolerance, required double handleRadius}) {
-    if (_drag != null) return;
+    if (dragging) return;
     final target = targetAt(point, tolerance: tolerance, handleRadius: handleRadius);
+    if (cropping) {
+      _cropDrag = _CropDrag(target, _pixel(point), _crop!);
+      notifyListeners();
+      return;
+    }
     switch (target) {
       case HandleTarget(:final index):
         _drag = _Drag(_DragType.resize, point, shape: selected!, index: _selected, handle: index);
@@ -297,6 +383,7 @@ class EditorController extends ChangeNotifier {
 
   /// [slop]보다 적게 움직이면 아직 누른 것으로 본다. [constrain]은 Shift.
   void pointerMove(ui.Offset point, {required double slop, bool constrain = false}) {
+    if (_cropDrag != null) return _moveCrop(point, slop: slop, constrain: constrain);
     final drag = _drag;
     if (drag == null) return;
     if (!drag.moved && (point - drag.start).distance <= slop) return;
@@ -322,7 +409,50 @@ class EditorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void _moveCrop(ui.Offset point, {required double slop, required bool constrain}) {
+    final drag = _cropDrag!;
+    if (!drag.moved && (point - drag.start).distance <= slop) return;
+    drag.moved = true;
+    final to = _pixel(point);
+    final base = drag.base;
+    switch (drag.target) {
+      case HandleTarget(:final index):
+        _setCrop(_box(base).resized(index, to, constrain: constrain).bounds);
+      case MoveTarget():
+        final d = to - drag.start;
+        _crop = base.shift(ui.Offset(
+          d.dx.clamp(-base.left, source.width - base.right),
+          d.dy.clamp(-base.top, source.height - base.bottom),
+        ));
+      case DrawTarget():
+        _setCrop(ui.Rect.fromPoints(drag.start, constrain ? constrainEnd(ShapeKind.rect, drag.start, to) : to));
+      case NoTarget():
+        break;
+    }
+    notifyListeners();
+  }
+
+  /// 이미지 안의 정수 영역으로 맞춘다. 너비나 높이가 없으면 바꾸지 않는다.
+  void _setCrop(ui.Rect rect) {
+    final next = rect.intersect(ui.Offset.zero & sourceSize);
+    if (next.width >= 1 && next.height >= 1) _crop = next;
+  }
+
+  /// 이미지 안의 픽셀 경계.
+  ui.Offset _pixel(ui.Offset p) {
+    final c = ui.Offset(p.dx.clamp(0, source.width.toDouble()), p.dy.clamp(0, source.height.toDouble()));
+    return ui.Offset(c.dx.roundToDouble(), c.dy.roundToDouble());
+  }
+
+  /// 자르기 영역도 도형의 상자처럼 앵커를 잡고 늘인다.
+  static Annotation _box(ui.Rect r) => Annotation(kind: ShapeKind.rect, points: [r.topLeft, r.bottomRight]);
+
   void pointerUp() {
+    if (_cropDrag != null) {
+      _cropDrag = null;
+      notifyListeners();
+      return;
+    }
     final drag = _drag;
     if (drag == null) return;
     final shape = _dragged ?? drag.shape;
@@ -342,6 +472,12 @@ class EditorController extends ChangeNotifier {
 
   /// 끄는 중인 것을 없던 일로 한다.
   void cancelDrag() {
+    final crop = _cropDrag;
+    if (crop != null) {
+      _crop = crop.base;
+      _cropDrag = null;
+      notifyListeners();
+    }
     if (_drag == null) return;
     _drag = null;
     _dragged = null;
@@ -350,6 +486,8 @@ class EditorController extends ChangeNotifier {
 
   void undo() {
     cancelDrag();
+    // 자르는 중의 실행 취소는 자르기를 그만두는 것이다.
+    if (cropping) return cancelCrop();
     if (!canUndo) return;
     _redo.add(_document);
     _document = _undo.removeLast();
@@ -359,6 +497,7 @@ class EditorController extends ChangeNotifier {
 
   void redo() {
     cancelDrag();
+    cancelCrop();
     if (!canRedo) return;
     _undo.add(_document);
     _document = _redo.removeLast();
@@ -367,6 +506,8 @@ class EditorController extends ChangeNotifier {
   }
 
   int? _hitIndex(ui.Offset point, double tolerance) {
+    // 잘라 낸 곳에 있어 보이지 않는 도형은 잡지 않는다.
+    if (!_document.cropRect(sourceSize).inflate(tolerance).contains(point)) return null;
     for (var i = _document.shapes.length - 1; i >= 0; i--) {
       if (_document.shapes[i].hits(point, tolerance)) return i;
     }
@@ -387,8 +528,11 @@ class EditorController extends ChangeNotifier {
     return best;
   }
 
-  ui.Offset _clamp(ui.Offset p) =>
-      ui.Offset(math.max(0, math.min(p.dx, source.width.toDouble())), math.max(0, math.min(p.dy, source.height.toDouble())));
+  /// 남아 있는 영역 안의 점.
+  ui.Offset _clamp(ui.Offset p) {
+    final r = _document.cropRect(sourceSize);
+    return ui.Offset(math.max(r.left, math.min(p.dx, r.right)), math.max(r.top, math.min(p.dy, r.bottom)));
+  }
 
   void _replace(int index, Annotation shape) => _push(_document.copyWith(shapes: [..._document.shapes]..[index] = shape));
 

@@ -551,4 +551,33 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get commonOk => '확인';
+
+  @override
+  String get editorToolCrop => '자르기';
+
+  @override
+  String get editorResize => '크기 조절';
+
+  @override
+  String get editorCropApply => '적용';
+
+  @override
+  String get editorCropHint => '영역을 끌어 고르세요 · Enter 적용 · Esc 취소';
+
+  @override
+  String get resizeWidth => '너비';
+
+  @override
+  String get resizeHeight => '높이';
+
+  @override
+  String get resizeLockAspect => '비율 유지';
+
+  @override
+  String get resizeError => '1에서 10000 사이의 숫자를 넣으세요';
+
+  @override
+  String resizeBase(int width, int height) {
+    return '100% = $width × $height';
+  }
 }

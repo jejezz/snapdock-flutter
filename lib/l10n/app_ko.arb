@@ -279,5 +279,15 @@
   "colorSaturation": "채도",
   "colorBrightness": "밝기",
   "colorHex": "색 코드",
-  "commonOk": "확인"
+  "commonOk": "확인",
+  "editorToolCrop": "자르기",
+  "editorResize": "크기 조절",
+  "editorCropApply": "적용",
+  "editorCropHint": "영역을 끌어 고르세요 · Enter 적용 · Esc 취소",
+  "resizeWidth": "너비",
+  "resizeHeight": "높이",
+  "resizeLockAspect": "비율 유지",
+  "resizeError": "1에서 10000 사이의 숫자를 넣으세요",
+  "resizeBase": "100% = {width} × {height}",
+  "@resizeBase": {"placeholders": {"width": {"type": "int"}, "height": {"type": "int"}}}
 }

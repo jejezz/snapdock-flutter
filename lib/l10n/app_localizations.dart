@@ -1111,6 +1111,60 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'확인'**
   String get commonOk;
+
+  /// No description provided for @editorToolCrop.
+  ///
+  /// In ko, this message translates to:
+  /// **'자르기'**
+  String get editorToolCrop;
+
+  /// No description provided for @editorResize.
+  ///
+  /// In ko, this message translates to:
+  /// **'크기 조절'**
+  String get editorResize;
+
+  /// No description provided for @editorCropApply.
+  ///
+  /// In ko, this message translates to:
+  /// **'적용'**
+  String get editorCropApply;
+
+  /// No description provided for @editorCropHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'영역을 끌어 고르세요 · Enter 적용 · Esc 취소'**
+  String get editorCropHint;
+
+  /// No description provided for @resizeWidth.
+  ///
+  /// In ko, this message translates to:
+  /// **'너비'**
+  String get resizeWidth;
+
+  /// No description provided for @resizeHeight.
+  ///
+  /// In ko, this message translates to:
+  /// **'높이'**
+  String get resizeHeight;
+
+  /// No description provided for @resizeLockAspect.
+  ///
+  /// In ko, this message translates to:
+  /// **'비율 유지'**
+  String get resizeLockAspect;
+
+  /// No description provided for @resizeError.
+  ///
+  /// In ko, this message translates to:
+  /// **'1에서 10000 사이의 숫자를 넣으세요'**
+  String get resizeError;
+
+  /// No description provided for @resizeBase.
+  ///
+  /// In ko, this message translates to:
+  /// **'100% = {width} × {height}'**
+  String resizeBase(int width, int height);
 }
 
 class _AppLocalizationsDelegate

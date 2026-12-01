@@ -170,6 +170,12 @@ abstract final class AppIcons {
     IconData(0xed6c, fontFamily: _family),
   );
 
+  /// `crop`
+  static const crop = AppIconData(
+    IconData(0xe1d5, fontFamily: _family),
+    IconData(0xe1d4, fontFamily: _family),
+  );
+
   /// `camera`
   static const camera = AppIconData(
     IconData(0xe10f, fontFamily: _family),
@@ -200,8 +206,8 @@ abstract final class AppIcons {
     IconData(0xe0a6, fontFamily: _family),
   );
 
-  /// `resize`
-  static const thumbnailSize = AppIconData(
+  /// `resize` · 썸네일 크기, 이미지 크기 조절
+  static const resize = AppIconData(
     IconData(0xed6f, fontFamily: _family),
     IconData(0xed6e, fontFamily: _family),
   );

@@ -5,6 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import 'annotation.dart';
 import 'edit_document.dart';
@@ -37,7 +39,8 @@ class _EditorCanvasState extends State<EditorCanvas> {
 
   /// 이미지가 화면의 어디에 얼마 크기로 놓이는가.
   ({double scale, Offset origin}) _layout(Size box) {
-    final size = editor.outputSize;
+    // 보여 주는 그림의 크기. 자르는 중의 editor.outputSize는 적용했을 때의 크기라 쓰면 안 된다.
+    final size = editor.preview.outputSize(editor.sourceSize);
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     final fit = math.min((box.width - _padding * 2) / size.width, (box.height - _padding * 2) / size.height);
     final scale = math.max(math.min(1 / pixelRatio, fit), 0.001);
@@ -45,13 +48,16 @@ class _EditorCanvasState extends State<EditorCanvas> {
   }
 
   Offset _toSource(Offset local, ({double scale, Offset origin}) layout) =>
-      editor.document.transform.toSource((local - layout.origin) / layout.scale, editor.sourceSize);
+      editor.preview.toSource((local - layout.origin) / layout.scale, editor.sourceSize);
+
+  /// 화면의 거리 [pixels]가 원본에서 몇 픽셀인가.
+  double _distance(double pixels, ({double scale, Offset origin}) layout) => pixels / layout.scale * editor.sourcePerOutput;
 
   void _hover(Offset local, ({double scale, Offset origin}) layout) {
     final target = editor.targetAt(
       _toSource(local, layout),
-      tolerance: EditorCanvas.tolerance / layout.scale,
-      handleRadius: EditorCanvas.handleRadius / layout.scale,
+      tolerance: _distance(EditorCanvas.tolerance, layout),
+      handleRadius: _distance(EditorCanvas.handleRadius, layout),
     );
     final cursor = switch (target) {
       HandleTarget(:final index) => _resizeCursor(index),
@@ -65,11 +71,12 @@ class _EditorCanvasState extends State<EditorCanvas> {
   /// 앵커가 화면에서 도형의 어느 쪽에 있는지에 맞춘 커서 (회전하면 방향도 바뀐다).
   MouseCursor _resizeCursor(int index) {
     final shape = editor.selected;
-    if (shape == null || shape.kind.isSegment) return SystemMouseCursors.precise;
-    final transform = editor.document.transform;
-    final from = transform.toOutput(shape.bounds.center, editor.sourceSize);
+    final bounds = editor.cropDraft ?? (shape == null || shape.kind.isSegment ? null : shape.bounds);
+    if (bounds == null) return SystemMouseCursors.precise;
+    final document = editor.preview;
+    final from = document.toOutput(bounds.center, editor.sourceSize);
     final (dx, dy) = boxHandles[index];
-    final to = transform.toOutput(shape.bounds.center + Offset(dx.toDouble(), dy.toDouble()), editor.sourceSize);
+    final to = document.toOutput(bounds.center + Offset(dx * 100.0, dy * 100.0), editor.sourceSize);
     final d = to - from;
     if (d.dx.abs() < 0.5) return SystemMouseCursors.resizeUpDown;
     if (d.dy.abs() < 0.5) return SystemMouseCursors.resizeLeftRight;
@@ -84,7 +91,8 @@ class _EditorCanvasState extends State<EditorCanvas> {
       child: LayoutBuilder(
         builder: (context, box) {
           final layout = _layout(box.biggest);
-          return MouseRegion(
+          final crop = editor.cropDraft;
+          final canvas = MouseRegion(
             cursor: _cursor,
             onHover: (event) => _hover(event.localPosition, layout),
             child: Listener(
@@ -94,15 +102,15 @@ class _EditorCanvasState extends State<EditorCanvas> {
                 _pointer = event.pointer;
                 editor.pointerDown(
                   _toSource(event.localPosition, layout),
-                  tolerance: EditorCanvas.tolerance / layout.scale,
-                  handleRadius: EditorCanvas.handleRadius / layout.scale,
+                  tolerance: _distance(EditorCanvas.tolerance, layout),
+                  handleRadius: _distance(EditorCanvas.handleRadius, layout),
                 );
               },
               onPointerMove: (event) {
                 if (event.pointer != _pointer) return;
                 editor.pointerMove(
                   _toSource(event.localPosition, layout),
-                  slop: EditorCanvas.slop / layout.scale,
+                  slop: _distance(EditorCanvas.slop, layout),
                   constrain: HardwareKeyboard.instance.isShiftPressed,
                 );
               },
@@ -123,6 +131,9 @@ class _EditorCanvasState extends State<EditorCanvas> {
                   source: editor.source,
                   document: editor.preview,
                   selected: editor.selected,
+                  crop: crop,
+                  cropSize: editor.outputSize,
+                  badgeStyle: (Theme.of(context).textTheme.bodySmall ?? const TextStyle()).copyWith(color: Colors.white),
                   scale: layout.scale,
                   origin: layout.origin,
                   checkerLight: scheme.surface,
@@ -131,17 +142,70 @@ class _EditorCanvasState extends State<EditorCanvas> {
               ),
             ),
           );
+          return Stack(
+            children: [
+              Positioned.fill(child: canvas),
+              // 끄는 동안에는 막대를 치워 영역을 가리지 않게 한다.
+              if (crop != null && !editor.dragging) _cropBar(crop, layout, box.biggest),
+            ],
+          );
         },
       ),
     );
   }
+
+  /// 자르기 영역 아래의 `취소 | 적용`. 아래에 자리가 없으면 위, 위에도 없으면 영역 안쪽 아래에 둔다.
+  Widget _cropBar(Rect crop, ({double scale, Offset origin}) layout, Size box) {
+    final l10n = AppLocalizations.of(context);
+    final area = _onScreen(editor.preview, editor.sourceSize, crop, layout.scale, layout.origin);
+    const height = 52.0, gap = 10.0, badge = 30.0;
+    var top = area.bottom + gap;
+    // 위로 갈 때는 크기 배지를 가리지 않게 그만큼 더 올린다.
+    if (top + height > box.height) top = area.top - badge - height - gap;
+    if (top < 0) top = math.max(0.0, area.bottom - height - gap);
+    return Positioned(
+      top: top,
+      left: 0,
+      right: 0,
+      height: height,
+      child: Align(
+        // 영역의 가운데를 따라가되 캔버스를 벗어나지 않는다.
+        alignment: Alignment((area.center.dx / box.width * 2 - 1).clamp(-1.0, 1.0), 0),
+        child: Material(
+          elevation: 3,
+          borderRadius: BorderRadius.circular(AppRadius.button),
+          color: Theme.of(context).colorScheme.surface,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.xs),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton.icon(onPressed: editor.cancelCrop, icon: const AppIcon(AppIcons.close), label: Text(l10n.commonCancel)),
+                const SizedBox(width: AppSpacing.sm),
+                FilledButton.icon(onPressed: editor.applyCrop, icon: const AppIcon(AppIcons.check), label: Text(l10n.editorCropApply)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
+
+/// 원본 좌표의 사각형이 화면에서 차지하는 곳.
+Rect _onScreen(EditDocument document, Size source, Rect rect, double scale, Offset origin) => Rect.fromPoints(
+      origin + document.toOutput(rect.topLeft, source) * scale,
+      origin + document.toOutput(rect.bottomRight, source) * scale,
+    );
 
 class _DocumentPainter extends CustomPainter {
   const _DocumentPainter({
     required this.source,
     required this.document,
     required this.selected,
+    required this.crop,
+    required this.cropSize,
+    required this.badgeStyle,
     required this.scale,
     required this.origin,
     required this.checkerLight,
@@ -157,6 +221,11 @@ class _DocumentPainter extends CustomPainter {
   final ui.Image source;
   final EditDocument document;
   final Annotation? selected;
+
+  /// 자르는 중이면 고른 영역(원본 좌표)과, 적용했을 때의 크기.
+  final Rect? crop;
+  final Size cropSize;
+  final TextStyle badgeStyle;
   final double scale;
   final Offset origin;
   final Color checkerLight;
@@ -165,7 +234,7 @@ class _DocumentPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final sourceSize = Size(source.width.toDouble(), source.height.toDouble());
-    final image = document.transform.outputSize(sourceSize) * scale;
+    final image = document.outputSize(sourceSize) * scale;
 
     canvas.save();
     canvas.translate(origin.dx, origin.dy);
@@ -183,9 +252,11 @@ class _DocumentPainter extends CustomPainter {
     canvas.restore();
 
     // 앵커는 이미지 가장자리에서 잘리지 않게 자르기 밖에서, 확대와 무관한 크기로 그린다.
+    final area = crop;
+    if (area != null) _paintCrop(canvas, Offset.zero & image, _onScreen(document, sourceSize, area, scale, origin), size);
     final shape = selected;
     if (shape == null) return;
-    Offset onScreen(Offset p) => origin + document.transform.toOutput(p, sourceSize) * scale;
+    Offset onScreen(Offset p) => origin + document.toOutput(p, sourceSize) * scale;
     final edge = Paint()
       ..color = _blue
       ..style = PaintingStyle.stroke
@@ -195,10 +266,57 @@ class _DocumentPainter extends CustomPainter {
       edge.strokeWidth = 1.5;
     }
     for (final handle in shape.handles) {
-      final box = Rect.fromCenter(center: onScreen(handle), width: _anchor, height: _anchor);
-      canvas.drawRect(box, Paint()..color = Colors.white);
-      canvas.drawRect(box, edge);
+      _paintAnchor(canvas, onScreen(handle), edge);
     }
+  }
+
+  void _paintAnchor(Canvas canvas, Offset center, Paint edge) {
+    final box = Rect.fromCenter(center: center, width: _anchor, height: _anchor);
+    canvas.drawRect(box, Paint()..color = Colors.white);
+    canvas.drawRect(box, edge);
+  }
+
+  /// 캡처할 때의 선택 오버레이와 같은 모양: 바깥 45% 어둡게, 흰 1.5px 테두리, 앵커 8개, 왼쪽 위 크기 배지.
+  void _paintCrop(Canvas canvas, Rect image, Rect area, Size size) {
+    final whole = image.shift(origin);
+    canvas.drawPath(
+      Path()
+        ..fillType = PathFillType.evenOdd
+        ..addRect(whole)
+        ..addRect(area),
+      Paint()..color = Colors.black.withValues(alpha: 0.45),
+    );
+    canvas.drawRect(
+      area,
+      Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+    final edge = Paint()
+      ..color = _blue
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    for (final (dx, dy) in boxHandles) {
+      _paintAnchor(canvas, Offset(area.center.dx + dx * area.width / 2, area.center.dy + dy * area.height / 2), edge);
+    }
+
+    final text = TextPainter(
+      text: TextSpan(
+        text: '${cropSize.width.round()} × ${cropSize.height.round()}',
+        style: badgeStyle,
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    const gap = _anchor / 2 + 3;
+    var top = area.top - text.height - 4 - gap;
+    // 위에 자리가 없으면 영역 안쪽에 둔다.
+    if (top < 0) top = area.top + gap;
+    final left = math.max(0.0, math.min(area.left, size.width - text.width - 12));
+    final badge = Rect.fromLTWH(left, top, text.width + 12, text.height + 4);
+    canvas.drawRect(badge, Paint()..color = const Color(0xC8141414));
+    text.paint(canvas, badge.topLeft + const Offset(6, 2));
+    text.dispose();
   }
 
   @override
@@ -206,6 +324,9 @@ class _DocumentPainter extends CustomPainter {
       old.source != source ||
       old.document != document ||
       old.selected != selected ||
+      old.crop != crop ||
+      old.cropSize != cropSize ||
+      old.badgeStyle != badgeStyle ||
       old.scale != scale ||
       old.origin != origin ||
       old.checkerLight != checkerLight ||

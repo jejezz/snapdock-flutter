@@ -132,7 +132,7 @@ class _DockViewState extends State<DockView> {
                           controller.openSaveFolder(SaveFolder.movies),
                     ),
                     _DockButton(
-                      icon: AppIcons.thumbnailSize,
+                      icon: AppIcons.resize,
                       label: l10n.dockSizeTooltip,
                       onHint: _setHint,
                       onPressed: widget.onSizeChanged,

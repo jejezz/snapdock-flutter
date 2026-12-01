@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import 'annotation.dart';
 import 'color_dialog.dart';
 import 'editor_controller.dart';
+import 'resize_dialog.dart';
 
 /// 도구 단축키의 글자. 화면의 설명과 실제 단축키가 같은 곳을 본다.
 const toolShortcuts = {
@@ -17,26 +18,36 @@ const toolShortcuts = {
   EditTool.pen: 'P',
 };
 
+const cropShortcut = 'C';
+
 /// 도구 막대: 선택 | 도형 | 변형, 오른쪽 끝에 원본으로 되돌리기.
 class EditorToolBar extends StatelessWidget {
   const EditorToolBar({super.key, required this.editor});
 
   final EditorController editor;
 
+  Future<void> _resize(BuildContext context) async {
+    editor.cancelCrop();
+    final size = await showResizeDialog(context, current: editor.outputSize, base: editor.unscaledSize);
+    if (size != null) editor.resize(size.width, size.height);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
+    ButtonStyle? pressed(bool on) => on ? IconButton.styleFrom(backgroundColor: scheme.primary, foregroundColor: scheme.onPrimary) : null;
 
-    Widget tool(EditTool tool, String label, AppIconData icon) => IconButton(
-          tooltip: '$label (${toolShortcuts[tool]})',
-          isSelected: editor.tool == tool,
-          style: editor.tool == tool
-              ? IconButton.styleFrom(backgroundColor: scheme.primary, foregroundColor: scheme.onPrimary)
-              : null,
-          icon: AppIcon(icon),
-          onPressed: () => editor.setTool(tool),
-        );
+    Widget tool(EditTool tool, String label, AppIconData icon) {
+      final on = editor.tool == tool && !editor.cropping;
+      return IconButton(
+        tooltip: '$label (${toolShortcuts[tool]})',
+        isSelected: on,
+        style: pressed(on),
+        icon: AppIcon(icon),
+        onPressed: () => editor.setTool(tool),
+      );
+    }
     Widget action(String tooltip, AppIconData icon, VoidCallback onPressed) => IconButton(
           tooltip: tooltip,
           icon: AppIcon(icon),
@@ -56,10 +67,18 @@ class EditorToolBar extends StatelessWidget {
           tool(EditTool.line, l10n.editorToolLine, AppIcons.shapeLine),
           tool(EditTool.pen, l10n.editorToolPen, AppIcons.shapePen),
           divider,
+          IconButton(
+            tooltip: '${l10n.editorToolCrop} ($cropShortcut)',
+            isSelected: editor.cropping,
+            style: pressed(editor.cropping),
+            icon: const AppIcon(AppIcons.crop),
+            onPressed: editor.cropping ? editor.cancelCrop : editor.startCrop,
+          ),
           action(l10n.editorRotateLeft, AppIcons.rotateLeft, editor.rotateLeft),
           action(l10n.editorRotateRight, AppIcons.rotateRight, editor.rotateRight),
           action(l10n.editorFlipHorizontal, AppIcons.flipHorizontal, editor.flipHorizontally),
           action(l10n.editorFlipVertical, AppIcons.flipVertical, editor.flipVertically),
+          action(l10n.editorResize, AppIcons.resize, () => _resize(context)),
           const Spacer(),
           TextButton.icon(
             onPressed: editor.document.isEmpty ? null : editor.revert,
@@ -98,9 +117,22 @@ class EditorStyleBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    if (editor.cropping) {
+      return SizedBox(
+        height: height,
+        width: double.infinity,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Text(l10n.editorCropHint, style: Theme.of(context).textTheme.bodySmall),
+          ),
+        ),
+      );
+    }
     final kind = editor.activeKind;
     if (kind == null) return const SizedBox(height: height);
-    final l10n = AppLocalizations.of(context);
     final style = editor.activeStyle;
     final labelStyle = Theme.of(context).textTheme.bodySmall;
     final colors = palette(l10n);

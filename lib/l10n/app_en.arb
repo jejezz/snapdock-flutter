@@ -255,5 +255,14 @@
   "colorSaturation": "Saturation",
   "colorBrightness": "Brightness",
   "colorHex": "Hex code",
-  "commonOk": "OK"
+  "commonOk": "OK",
+  "editorToolCrop": "Crop",
+  "editorResize": "Resize",
+  "editorCropApply": "Apply",
+  "editorCropHint": "Drag to choose an area · Enter applies · Esc cancels",
+  "resizeWidth": "Width",
+  "resizeHeight": "Height",
+  "resizeLockAspect": "Keep proportions",
+  "resizeError": "Enter a number from 1 to 10000",
+  "resizeBase": "100% = {width} × {height}"
 }

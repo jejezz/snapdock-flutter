@@ -54,12 +54,29 @@ class _EditorViewState extends State<EditorView> {
     'P': LogicalKeyboardKey.keyP,
   };
 
+  // 자르는 중에 내보내면 지금 고른 영역으로 자른 것을 내보낸다.
+  Future<void> _done() async {
+    editor.applyCrop();
+    await widget.onDone();
+  }
+
+  /// Enter: 자르는 중이면 자르기 적용, 아니면 완료.
+  void _enter() {
+    if (editor.cropping) {
+      editor.applyCrop();
+    } else {
+      widget.onDone();
+    }
+  }
+
   Future<void> _copy() async {
+    editor.applyCrop();
     await widget.onCopy();
     if (mounted) _notify(AppLocalizations.of(context).thumbCopied);
   }
 
   Future<void> _save() async {
+    editor.applyCrop();
     final saved = await widget.onSave();
     if (saved && mounted) _notify(AppLocalizations.of(context).thumbSaved);
   }
@@ -107,8 +124,9 @@ class _EditorViewState extends State<EditorView> {
       command(LogicalKeyboardKey.keyZ): editor.undo,
       command(LogicalKeyboardKey.keyZ, shift: true): editor.redo,
       if (!mac) command(LogicalKeyboardKey.keyY): editor.redo,
-      const SingleActivator(LogicalKeyboardKey.enter, includeRepeats: false): widget.onDone,
-      const SingleActivator(LogicalKeyboardKey.numpadEnter, includeRepeats: false): widget.onDone,
+      const SingleActivator(LogicalKeyboardKey.enter, includeRepeats: false): _enter,
+      const SingleActivator(LogicalKeyboardKey.numpadEnter, includeRepeats: false): _enter,
+      const SingleActivator(LogicalKeyboardKey.keyC): editor.startCrop,
       const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false): _escape,
       const SingleActivator(LogicalKeyboardKey.delete): editor.deleteSelected,
       const SingleActivator(LogicalKeyboardKey.backspace): editor.deleteSelected,
@@ -160,7 +178,7 @@ class _EditorViewState extends State<EditorView> {
                   const SizedBox(width: AppSpacing.sm),
                   OutlinedButton.icon(onPressed: _save, icon: const AppIcon(AppIcons.save), label: Text(l10n.thumbSave)),
                   const SizedBox(width: AppSpacing.sm),
-                  FilledButton(onPressed: widget.onDone, child: Text(l10n.editorDone)),
+                  FilledButton(onPressed: _done, child: Text(l10n.editorDone)),
                   const SizedBox(width: AppSpacing.md),
                 ],
               ),
