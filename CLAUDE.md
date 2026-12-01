@@ -53,6 +53,7 @@ conventions-v1 — jejezz/application-release-templates (`conventions/README.md`
 - 독 완성도(macOS에서 확인 완료): 썸네일을 창 밖으로 끌면 OS 드래그로 넘어가 PNG/MP4/GIF 파일이 나간다(flutter_drag_out v0.5.0). 캡처는 앱 지원 폴더 `captures/`에 파일로 두고 `index.json`에 적어 앱을 다시 켜도 돌아온다(최대 30개, 넘치면 오래된 것부터). 독은 접어서 알약(손잡이·카메라·개수)으로 둘 수 있고 접힘 상태도 기억한다. 캡처 순간 영역이 0.16초 번쩍이고 썸네일은 커지며 들어온다.
 - 아직 없는 것: 썸네일이 캡처 영역에서 독으로 날아가는 효과(지금은 독 안에서 커지며 나타나기만 한다), 단축키 설정, Windows 멀티 모니터 확인(`docs/WINDOWS.md`).
 - 이미지 편집기([`docs/EDITOR.md`](docs/EDITOR.md)): 캡처 툴바의 편집 단추, 썸네일 두 번 클릭·우클릭 메뉴로 연다. 90° 회전·좌우·상하 반전, 실행 취소, 저장 없이 Ctrl+C(⌘C) 복사, 완료(설정에 따라 클립보드에도 복사), 원본으로 되돌리기. 사각형·원·화살표·직선·펜을 그리고 다시 고를 수 있다(도형은 원본 좌표로 `index.json`에 저장). 자르기, 크기 조절, 확대·축소(`editor_viewport.dart`)도 된다. 같은 창을 바꿔 쓰고 닫으면 독·목록·트레이 중 들어온 곳으로 돌아간다(`lib/editor/`, `_HomeScreenState._openEditor`). Windows에서 확인했다. macOS는 아직 빌드하지 않았다.
+- 플레이어(4-1, `lib/player/`): GIF를 두 번 클릭·▶·우클릭 "재생"으로 연다. 편집기와 같은 창 전환(`_HomeScreenState._open`, `ViewerContent`). 영상(MP4) 재생은 아직 없다. Windows 실기 확인은 아직이다.
 - 네이티브: `macos/Runner/CaptureOverlay.swift`(오버레이), `CaptureChannel.swift`(채널). Flutter: `lib/capture/`, `lib/dock/`.
 
 - 독 모드: 마지막에 독으로 끝내면 독으로 시작하고 썸네일 크기(S/M/L)도 기억한다(shared_preferences). 독은 항상 커서가 있는 모니터의 위쪽 가운데(여백 12px)에서 시작하고, 썸네일이 늘면 가로 가운데를 지키며 자란다.

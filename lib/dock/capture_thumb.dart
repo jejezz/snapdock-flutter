@@ -20,7 +20,7 @@ class CaptureThumb extends StatefulWidget {
     required this.item,
     required this.width,
     this.onHint,
-    this.showEditButton = false,
+    this.showOpenButton = false,
   });
 
   final CaptureController controller;
@@ -30,8 +30,8 @@ class CaptureThumb extends StatefulWidget {
   /// 주면 올려 둔 것의 설명을 툴팁 대신 이쪽으로 보낸다 (독처럼 툴팁이 창 밖으로 못 나가는 곳).
   final ValueChanged<String?>? onHint;
 
-  /// 올렸을 때 왼쪽 위에 연필 단추를 보일지. 독의 작은 썸네일에는 두지 않는다.
-  final bool showEditButton;
+  /// 올렸을 때 왼쪽 위에 열기 단추(사진은 연필, GIF는 ▶)를 보일지. 독의 작은 썸네일에는 두지 않는다.
+  final bool showOpenButton;
 
   @override
   State<CaptureThumb> createState() => _CaptureThumbState();
@@ -45,7 +45,10 @@ class _CaptureThumbState extends State<CaptureThumb> {
   /// 마지막으로 누른 때. 두 번 클릭을 직접 알아낸다 — `onDoubleTap`을 쓰면 한 번 클릭의 복사가 늦어진다.
   DateTime? _lastTap;
 
-  bool get _editable => widget.item.kind == CaptureKind.image;
+  /// 사진은 편집, GIF는 재생.
+  bool get _isImage => widget.item.kind == CaptureKind.image;
+
+  String _openLabel(AppLocalizations l10n) => _isImage ? l10n.thumbEdit : l10n.thumbPlay;
 
   @override
   void initState() {
@@ -61,9 +64,9 @@ class _CaptureThumbState extends State<CaptureThumb> {
     final now = DateTime.now();
     final last = _lastTap;
     _lastTap = now;
-    if (_editable && last != null && now.difference(last) < kDoubleTapTimeout) {
+    if (widget.item.canOpen && last != null && now.difference(last) < kDoubleTapTimeout) {
       _lastTap = null;
-      widget.controller.requestEdit(widget.item);
+      widget.controller.requestOpen(widget.item);
     } else {
       _copy();
     }
@@ -107,7 +110,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
       ),
       items: [
         PopupMenuItem(value: 'copy', child: Text(l10n.thumbCopy)),
-        if (_editable) PopupMenuItem(value: 'edit', child: Text(l10n.thumbEdit)),
+        if (widget.item.canOpen) PopupMenuItem(value: 'open', child: Text(_openLabel(l10n))),
         PopupMenuItem(value: 'save', child: Text(l10n.thumbSave)),
         if (widget.item.isEdited) PopupMenuItem(value: 'revert', child: Text(l10n.thumbRevert)),
         PopupMenuItem(value: 'remove', child: Text(l10n.thumbRemove)),
@@ -116,8 +119,8 @@ class _CaptureThumbState extends State<CaptureThumb> {
     switch (choice) {
       case 'copy':
         await _copy();
-      case 'edit':
-        widget.controller.requestEdit(widget.item);
+      case 'open':
+        widget.controller.requestOpen(widget.item);
       case 'save':
         await _save();
       case 'revert':
@@ -221,14 +224,14 @@ class _CaptureThumbState extends State<CaptureThumb> {
                     ),
                   ),
                 ),
-              if (_hover && _editable && widget.showEditButton)
+              if (_hover && widget.item.canOpen && widget.showOpenButton)
                 Positioned(
                   top: -6,
                   left: -6,
                   child: _Badge(
-                    icon: AppIcons.edit,
-                    tooltip: l10n.thumbEdit,
-                    onTap: () => widget.controller.requestEdit(widget.item),
+                    icon: _isImage ? AppIcons.edit : AppIcons.play,
+                    tooltip: _openLabel(l10n),
+                    onTap: () => widget.controller.requestOpen(widget.item),
                   ),
                 ),
               if (_hover)

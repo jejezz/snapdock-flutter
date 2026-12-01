@@ -294,5 +294,12 @@
   "editorZoomOut": "축소",
   "editorZoomActual": "실제 크기(100%)",
   "editorZoomFit": "맞춤",
-  "editorZoomFitTooltip": "화면에 맞추기"
+  "editorZoomFitTooltip": "화면에 맞추기",
+  "thumbPlay": "재생",
+  "playerVideo": "영상",
+  "playerPlay": "재생",
+  "playerPause": "일시정지",
+  "playerPrevFrame": "이전 프레임",
+  "playerNextFrame": "다음 프레임",
+  "playerLoop": "반복 재생"
 }

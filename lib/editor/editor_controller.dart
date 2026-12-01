@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../capture/capture_controller.dart';
 import '../capture/capture_service.dart';
+import '../viewer/viewer_content.dart';
 import 'annotation.dart';
 import 'edit_document.dart';
 import 'edit_render.dart' as render;
@@ -84,7 +85,7 @@ class _CropDrag {
 /// 편집기 한 번의 상태: 원본 이미지, 지금 문서, 고른 도구와 도형, 실행 취소 기록.
 ///
 /// 마우스 입력([pointerDown] 등)의 좌표는 모두 **원본 이미지**의 픽셀이다.
-class EditorController extends ChangeNotifier {
+class EditorController extends ChangeNotifier implements ViewerContent {
   EditorController({
     required this.itemId,
     required this.source,
@@ -99,6 +100,7 @@ class EditorController extends ChangeNotifier {
   /// 실행 취소로 돌아갈 수 있는 최대 단계.
   static const maxHistory = 50;
 
+  @override
   final int itemId;
 
   /// 손대지 않은 원본. 이 컨트롤러가 소유한다.
@@ -555,6 +557,7 @@ class EditorController extends ChangeNotifier {
   Future<Uint8List> renderPng() => render.renderPng(source, _document);
 
   /// 지금 문서를 항목에 반영하고 바뀐 항목을 돌려준다. 그사이 항목이 지워졌으면 null.
+  @override
   Future<CaptureItem?> commit(CaptureController captures) async {
     if (!dirty) return captures.itemById(itemId);
     final document = _document;
