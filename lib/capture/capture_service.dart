@@ -83,9 +83,6 @@ class CaptureItem {
 
   bool get isEdited => edit != null;
 
-  /// 앱 안에서 열 수 있는가: 사진은 편집기, GIF는 플레이어. 영상 재생은 아직 없다.
-  bool get canOpen => kind != CaptureKind.video;
-
   Map<String, Object?> toJson() => {
         'id': id,
         'kind': kind.name,

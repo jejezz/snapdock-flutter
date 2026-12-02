@@ -1237,6 +1237,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'반복 재생'**
   String get playerLoop;
+
+  /// No description provided for @playerOpenFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'열 수 없습니다. 이 PC에서 재생할 수 없는 파일일 수 있습니다.'**
+  String get playerOpenFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -45,7 +45,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
   /// 마지막으로 누른 때. 두 번 클릭을 직접 알아낸다 — `onDoubleTap`을 쓰면 한 번 클릭의 복사가 늦어진다.
   DateTime? _lastTap;
 
-  /// 사진은 편집, GIF는 재생.
+  /// 사진은 편집, GIF와 영상은 재생.
   bool get _isImage => widget.item.kind == CaptureKind.image;
 
   String _openLabel(AppLocalizations l10n) => _isImage ? l10n.thumbEdit : l10n.thumbPlay;
@@ -64,7 +64,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
     final now = DateTime.now();
     final last = _lastTap;
     _lastTap = now;
-    if (widget.item.canOpen && last != null && now.difference(last) < kDoubleTapTimeout) {
+    if (last != null && now.difference(last) < kDoubleTapTimeout) {
       _lastTap = null;
       widget.controller.requestOpen(widget.item);
     } else {
@@ -110,7 +110,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
       ),
       items: [
         PopupMenuItem(value: 'copy', child: Text(l10n.thumbCopy)),
-        if (widget.item.canOpen) PopupMenuItem(value: 'open', child: Text(_openLabel(l10n))),
+        PopupMenuItem(value: 'open', child: Text(_openLabel(l10n))),
         PopupMenuItem(value: 'save', child: Text(l10n.thumbSave)),
         if (widget.item.isEdited) PopupMenuItem(value: 'revert', child: Text(l10n.thumbRevert)),
         PopupMenuItem(value: 'remove', child: Text(l10n.thumbRemove)),
@@ -224,7 +224,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
                     ),
                   ),
                 ),
-              if (_hover && widget.item.canOpen && widget.showOpenButton)
+              if (_hover && widget.showOpenButton)
                 Positioned(
                   top: -6,
                   left: -6,

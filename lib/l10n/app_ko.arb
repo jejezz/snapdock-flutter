@@ -301,5 +301,6 @@
   "playerPause": "일시정지",
   "playerPrevFrame": "이전 프레임",
   "playerNextFrame": "다음 프레임",
-  "playerLoop": "반복 재생"
+  "playerLoop": "반복 재생",
+  "playerOpenFailed": "열 수 없습니다. 이 PC에서 재생할 수 없는 파일일 수 있습니다."
 }
