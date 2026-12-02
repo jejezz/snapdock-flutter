@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 const _entries = <(List<String> packages, String asset)>[
-  (['SeoulNamsan'], 'assets/licenses/seoul-namsan.txt'),
+  (['GowunDodum'], 'assets/licenses/gowun-dodum.txt'),
   (['Phosphor Icons'], 'assets/licenses/phosphor.txt'),
   // (['libserialport'], 'assets/licenses/libserialport-lgpl-3.0.txt'),
 ];
