@@ -16,19 +16,48 @@ import 'package:snapdock/editor/editor_canvas.dart';
 import 'package:snapdock/editor/editor_view.dart';
 import 'package:snapdock/l10n/app_localizations.dart';
 import 'package:snapdock/main.dart';
+import 'package:snapdock/player/player_view.dart';
 import 'package:snapdock/settings/capture_settings.dart';
 import 'package:snapdock/theme/app_theme.dart';
 import 'package:snapdock/tray/tray_controller.dart';
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
+
+import 'gif_fixture.dart';
+import 'video_playback_test.dart' show FakeVideoPlatform;
 
 class _FakeService extends CaptureService {
   _FakeService(this.png);
 
   final Uint8List png;
   final copied = <Uint8List>[];
+  final copiedFiles = <String>[];
+
+  /// 주면 다음 캡처는 이 GIF 녹화다.
+  String? gifPath;
+
+  /// 주면 다음 캡처는 이 MP4 녹화다.
+  String? videoPath;
 
   @override
-  Future<CaptureResult?> captureRegion({required CaptureShape shape}) async =>
-      CaptureResult(action: CaptureAction.edit, shape: CaptureShape.rect, png: png, width: 40, height: 20);
+  Future<CaptureResult?> captureRegion({required CaptureShape shape}) async {
+    final recording = gifPath ?? videoPath;
+    if (recording == null) {
+      return CaptureResult(action: CaptureAction.edit, shape: CaptureShape.rect, png: png, width: 40, height: 20);
+    }
+    return CaptureResult(
+      action: CaptureAction.copy,
+      shape: CaptureShape.rect,
+      kind: gifPath != null ? CaptureKind.gif : CaptureKind.video,
+      png: png,
+      width: 4,
+      height: 2,
+      durationMs: 1500,
+      savedPath: recording,
+    );
+  }
+
+  @override
+  Future<void> copyFile(String path) async => copiedFiles.add(path);
 
   @override
   Future<void> copyImage(Uint8List png) async => copied.add(png);
@@ -287,6 +316,121 @@ void main() {
     expect(find.text('14 × 8'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
+  });
+
+  Future<void> captureGif(WidgetTester tester) async {
+    service.gifPath = '${dir.path}${Platform.pathSeparator}rec.gif';
+    File(service.gifPath!).writeAsBytesSync(sampleGif([0, 1, 2], [50, 50, 50]));
+    unawaited(captures.capture());
+    await settle(tester);
+    expect(find.byType(PlayerView), findsNothing, reason: 'a recording does not open by itself');
+  }
+
+  testWidgets('a GIF opens in the player from the list and comes back', (tester) async {
+    await start(tester, dock: false);
+    await captureGif(tester);
+
+    // 두 번 클릭: 첫 번째는 복사, 두 번째가 연다.
+    await tester.tap(find.byType(CaptureThumb));
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(find.byType(CaptureThumb));
+    await settle(tester);
+    expect(find.byType(PlayerView), findsOneWidget);
+    expect(find.byType(EditorView), findsNothing);
+
+    await tester.tap(find.text('복사'));
+    await tester.pump();
+    expect(service.copiedFiles.length, 2);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byType(PlayerView), findsNothing);
+    expect(find.byType(CaptureThumb), findsOneWidget);
+    expect(captures.items.single.isEdited, isFalse);
+    expect(window.calls, isNot(contains('setAlwaysOnTop')));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('a GIF opened from the dock goes back to the dock, and the dock can be called while playing', (tester) async {
+    await start(tester, dock: true);
+    await captureGif(tester);
+
+    captures.requestOpen(captures.items.single);
+    await settle(tester);
+    expect(find.byType(PlayerView), findsOneWidget);
+    expect(WindowModeHooks.isTemporaryWindow!(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byType(DockView), findsOneWidget);
+
+    captures.requestOpen(captures.items.single);
+    await settle(tester);
+    final docking = WindowModeHooks.showAsDock!();
+    await settle(tester);
+    await docking;
+    expect(find.byType(DockView), findsOneWidget);
+    expect(settings.dockMode, isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('an MP4 opens in the same player, and one the PC cannot play says so', (tester) async {
+    final video = FakeVideoPlatform();
+    VideoPlayerPlatform.instance = video;
+    addTearDown(video.events.close);
+    await start(tester, dock: false);
+    service.videoPath = '${dir.path}${Platform.pathSeparator}rec.mp4';
+    unawaited(captures.capture());
+    await settle(tester);
+    expect(find.byType(PlayerView), findsNothing);
+
+    captures.requestOpen(captures.items.single);
+    await settle(tester);
+    expect(find.byType(PlayerView), findsOneWidget);
+    expect(find.text('영상'), findsOneWidget);
+    expect(find.text('640 × 360 · 0:03'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await settle(tester);
+    expect(video.calls, contains('pause'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byType(PlayerView), findsNothing);
+    expect(video.calls, contains('dispose'));
+
+    // 코덱이 없는 PC: 아무 일도 없는 것처럼 보이지 않게 알리고, 다른 항목은 계속 열린다.
+    video.failToCreate = true;
+    captures.requestOpen(captures.items.single);
+    // 알림은 몇 초 뒤에 사라지므로 길게 기다리지 않는다.
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(PlayerView), findsNothing);
+    expect(find.text('열 수 없습니다. 이 PC에서 재생할 수 없는 파일일 수 있습니다.'), findsOneWidget);
+    video.failToCreate = false;
+    captures.requestOpen(captures.items.single);
+    await settle(tester);
+    expect(find.byType(PlayerView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('opening a picture while a GIF plays switches to the editor', (tester) async {
+    await start(tester, dock: false);
+    await captureGif(tester);
+    captures.requestOpen(captures.items.single);
+    await settle(tester);
+    service.gifPath = null;
+    unawaited(captures.capture());
+    await settle(tester);
+    expect(find.byType(EditorView), findsOneWidget);
+    expect(find.byType(PlayerView), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('calling the dock while editing keeps the edit', (tester) async {

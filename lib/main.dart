@@ -29,6 +29,10 @@ import 'dock/dock_view.dart';
 import 'dock/dock_window.dart';
 import 'editor/editor_controller.dart';
 import 'editor/editor_view.dart';
+import 'player/gif_playback.dart';
+import 'player/playback.dart';
+import 'player/player_view.dart';
+import 'player/video_playback.dart';
 import 'window/window_placement.dart';
 import 'l10n/app_localizations.dart';
 import 'settings/app_settings.dart';
@@ -40,6 +44,7 @@ import 'theme/app_theme.dart';
 import 'tray/tray_controller.dart';
 import 'update/update_scope.dart';
 import 'update/update_service.dart';
+import 'viewer/viewer_content.dart';
 import 'window/focus_tint.dart';
 import 'window/single_instance.dart';
 
@@ -323,11 +328,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   }
 }
 
-/// 편집기 한 번. 닫을 때 돌아갈 곳을 함께 기억한다.
-class _EditSession {
-  const _EditSession(this.editor, {required this.fromDock, required this.fromHidden, required this.fromMinimized, this.dockPosition});
+/// 편집기나 플레이어를 한 번 연 것. 닫을 때 돌아갈 곳을 함께 기억한다.
+class _ViewSession {
+  const _ViewSession(this.content, {required this.fromDock, required this.fromHidden, required this.fromMinimized, this.dockPosition});
 
-  final EditorController editor;
+  final ViewerContent content;
   final bool fromDock;
 
   /// 트레이에 숨어 있었다.
@@ -337,7 +342,7 @@ class _EditSession {
   /// 독이 있던 자리 ([DockWindow.savePosition]).
   final Offset? dockPosition;
 
-  _EditSession withEditor(EditorController next) => _EditSession(
+  _ViewSession withContent(ViewerContent next) => _ViewSession(
         next,
         fromDock: fromDock,
         fromHidden: fromHidden,
@@ -346,7 +351,7 @@ class _EditSession {
       );
 }
 
-/// 홈 화면. 캡처 목록, 독, 편집기 가운데 하나를 같은 창에 보여 준다.
+/// 홈 화면. 캡처 목록, 독, 편집기, 플레이어 가운데 하나를 같은 창에 보여 준다.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.onAbout, required this.captures, required this.captureSettings});
 
@@ -364,11 +369,11 @@ class _HomeScreenState extends State<HomeScreen> {
   late DockSize _dockSize = DockSize.values[widget.captureSettings.dockSizeIndex.clamp(0, DockSize.values.length - 1)];
   int _lastCount = 0;
 
-  /// 편집 중이면 그 내용. 이때 [_dock]은 늘 false다.
-  _EditSession? _session;
+  /// 편집기나 플레이어를 열어 놓았으면 그 내용. 이때 [_dock]은 늘 false다.
+  _ViewSession? _session;
 
-  /// 편집기를 열거나 닫는 중. 겹쳐 부르는 것을 무시한다.
-  bool _editorBusy = false;
+  /// 열거나 닫는 중. 겹쳐 부르는 것을 무시한다.
+  bool _viewBusy = false;
 
   CaptureController get _captures => widget.captures;
 
@@ -377,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _lastCount = _captures.items.length;
     _captures.addListener(_onCapturesChanged);
-    _captures.onEditRequested = (item) => unawaited(_openEditor(item));
+    _captures.onOpenRequested = (item) => unawaited(_open(item));
     if (kDebugMode) {
       DemoHooks.cycleDockSize = _cycleDockSize;
       DemoHooks.toggleCollapsed = _toggleCollapsed;
@@ -396,8 +401,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _captures.removeListener(_onCapturesChanged);
-    _captures.onEditRequested = null;
-    _session?.editor.dispose();
+    _captures.onOpenRequested = null;
+    _session?.content.dispose();
     DemoHooks.cycleDockSize = null;
     DemoHooks.toggleCollapsed = null;
     WindowModeHooks.isDock = null;
@@ -452,8 +457,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _enterDock({DockAnchor anchor = DockAnchor.topCenter}) async {
-    // 편집 중에 독을 부르면 편집한 것을 반영하고 독으로 간다.
-    if (_session != null) return _closeEditor(apply: true, toDock: true);
+    // 편집이나 재생 중에 독을 부르면 편집한 것을 반영하고 독으로 간다.
+    if (_session != null) return _close(apply: true, toDock: true);
     if (_dock) return;
     await _transition(() async {
       widget.captureSettings.setDockMode(true);
@@ -471,31 +476,48 @@ class _HomeScreenState extends State<HomeScreen> {
     }, focus: Platform.isWindows);
   }
 
-  /// 편집기를 연다. 독이나 트레이에서 왔다면 창을 일반 크기로 바꾸고, 닫을 때 되돌린다.
+  /// 항목에 맞는 것을 읽어 온다: 사진은 편집기, GIF와 영상은 플레이어. 열 수 없으면 null.
+  Future<ViewerContent?> _load(CaptureItem item) {
+    final settings = widget.captureSettings;
+    return switch (item.kind) {
+      CaptureKind.image => EditorController.open(
+          item,
+          style: settings.editorStyle,
+          customColor: settings.editorCustomColor,
+          onStyleChanged: settings.setEditorStyle,
+          onCustomColorChanged: settings.setEditorCustomColor,
+        ),
+      CaptureKind.gif => GifPlayback.open(item),
+      CaptureKind.video => VideoPlayback.open(item),
+    };
+  }
+
+  /// 편집기나 플레이어를 연다. 독이나 트레이에서 왔다면 창을 일반 크기로 바꾸고, 닫을 때 되돌린다.
   /// 잠깐 바뀐 모드는 설정에 저장하지 않는다.
-  Future<void> _openEditor(CaptureItem item) async {
-    if (_editorBusy || _transitioning || _session?.editor.itemId == item.id) return;
-    _editorBusy = true;
+  Future<void> _open(CaptureItem item) async {
+    if (_viewBusy || _transitioning || _session?.content.itemId == item.id) return;
+    _viewBusy = true;
     try {
-      // 이미지를 먼저 읽어 두어야 빈 화면이 비치지 않는다.
-      final settings = widget.captureSettings;
-      final editor = await EditorController.open(
-        item,
-        style: settings.editorStyle,
-        customColor: settings.editorCustomColor,
-        onStyleChanged: settings.setEditorStyle,
-        onCustomColorChanged: settings.setEditorCustomColor,
-      );
-      if (editor == null) return;
-      if (!mounted) return editor.dispose();
+      // 그림을 먼저 읽어 두어야 빈 화면이 비치지 않는다.
+      final content = await _load(item);
+      if (content == null) {
+        // 독은 창이 작아서 알림을 띄울 자리가 없다.
+        if (mounted && !_dock) {
+          ScaffoldMessenger.maybeOf(context)
+            ?..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).playerOpenFailed)));
+        }
+        return;
+      }
+      if (!mounted) return content.dispose();
 
       final current = _session;
       if (current != null) {
-        // 편집 중에 다른 항목을 열면 지금 것을 반영하고 바꾼다. 돌아갈 곳은 그대로다.
-        await current.editor.commit(_captures);
-        if (!mounted) return editor.dispose();
-        setState(() => _session = current.withEditor(editor));
-        _disposeLater(current.editor);
+        // 다른 항목을 열면 지금 것을 반영하고 바꾼다. 돌아갈 곳은 그대로다.
+        await current.content.commit(_captures);
+        if (!mounted) return content.dispose();
+        setState(() => _session = current.withContent(content));
+        _disposeLater(current.content);
         await windowManager.setSkipTaskbar(false);
         await windowManager.show();
         await windowManager.focus();
@@ -505,8 +527,8 @@ class _HomeScreenState extends State<HomeScreen> {
       final minimized = await windowManager.isMinimized();
       final hidden = !await windowManager.isVisible();
       final fromDock = _dock;
-      final session = _EditSession(
-        editor,
+      final session = _ViewSession(
+        content,
         fromDock: fromDock,
         fromHidden: hidden,
         fromMinimized: minimized,
@@ -530,26 +552,26 @@ class _HomeScreenState extends State<HomeScreen> {
         await change();
         await windowManager.focus();
       }
-      if (_session != session) editor.dispose();
+      if (_session != session) content.dispose();
     } finally {
-      _editorBusy = false;
+      _viewBusy = false;
     }
   }
 
-  /// 편집기를 닫고 들어오기 전 상태로 돌아간다. [toDock]이면 어디서 왔든 독으로 간다.
-  Future<void> _closeEditor({required bool apply, bool toDock = false, bool copy = false}) async {
+  /// 편집기·플레이어를 닫고 들어오기 전 상태로 돌아간다. [toDock]이면 어디서 왔든 독으로 간다.
+  Future<void> _close({required bool apply, bool toDock = false, bool copy = false}) async {
     final session = _session;
-    if (session == null || _editorBusy || _transitioning) return;
-    _editorBusy = true;
+    if (session == null || _viewBusy || _transitioning) return;
+    _viewBusy = true;
     try {
-      final editor = session.editor;
+      final content = session.content;
       CaptureItem? item;
-      if (apply) item = await editor.commit(_captures);
+      if (apply) item = await content.commit(_captures);
       if (copy) {
         if (item != null) {
           await _captures.copy(item);
-        } else {
-          await _captures.copyPng(await editor.renderPng());
+        } else if (content is EditorController) {
+          await _captures.copyPng(await content.renderPng());
         }
       }
       if (!mounted) return;
@@ -583,15 +605,15 @@ class _HomeScreenState extends State<HomeScreen> {
       final copiedId = copy ? item?.id : null;
       // 돌아간 화면의 썸네일이 생긴 다음에 체크를 띄운다.
       if (copiedId != null) WidgetsBinding.instance.addPostFrameCallback((_) => _captures.announceCopied(copiedId));
-      _disposeLater(editor);
+      _disposeLater(content);
     } finally {
-      _editorBusy = false;
+      _viewBusy = false;
     }
   }
 
   /// 화면에서 완전히 내려간 다음 프레임에 이미지를 놓아준다.
-  void _disposeLater(EditorController editor) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => editor.dispose());
+  void _disposeLater(ViewerContent content) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => content.dispose());
     WidgetsBinding.instance.scheduleFrame();
   }
 
@@ -616,15 +638,24 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final session = _session;
     if (session != null) {
-      final editor = session.editor;
-      return EditorView(
-        key: ObjectKey(editor),
-        editor: editor,
-        onDone: () => _closeEditor(apply: true, copy: widget.captureSettings.copyOnDone),
-        onCancel: () => _closeEditor(apply: false),
-        onCopy: () async => _captures.copyPng(await editor.renderPng()),
-        onSave: () async => await _captures.savePng(await editor.renderPng()) != null,
-      );
+      return switch (session.content) {
+        final EditorController editor => EditorView(
+            key: ObjectKey(editor),
+            editor: editor,
+            onDone: () => _close(apply: true, copy: widget.captureSettings.copyOnDone),
+            onCancel: () => _close(apply: false),
+            onCopy: () async => _captures.copyPng(await editor.renderPng()),
+            onSave: () async => await _captures.savePng(await editor.renderPng()) != null,
+          ),
+        final Playback playback => PlayerView(
+            key: ObjectKey(playback),
+            playback: playback,
+            onClose: () => _close(apply: false),
+            onCopy: () => _captures.copy(playback.item),
+            onSave: () async => await _captures.save(playback.item) != null,
+          ),
+        final other => throw StateError('unknown viewer content: $other'),
+      };
     }
     if (_dock) {
       return DockView(
@@ -930,7 +961,7 @@ class _CaptureGrid extends StatelessWidget {
                         controller: controller,
                         item: item,
                         width: 180,
-                        showEditButton: true,
+                        showOpenButton: true,
                       ),
                     ),
                 ],

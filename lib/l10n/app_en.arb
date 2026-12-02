@@ -269,5 +269,13 @@
   "editorZoomOut": "Zoom out",
   "editorZoomActual": "Actual size (100%)",
   "editorZoomFit": "Fit",
-  "editorZoomFitTooltip": "Fit to window"
+  "editorZoomFitTooltip": "Fit to window",
+  "thumbPlay": "Play",
+  "playerVideo": "Video",
+  "playerPlay": "Play",
+  "playerPause": "Pause",
+  "playerPrevFrame": "Previous frame",
+  "playerNextFrame": "Next frame",
+  "playerLoop": "Loop",
+  "playerOpenFailed": "Couldn't open it. This PC may not be able to play the file."
 }

@@ -1195,6 +1195,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'화면에 맞추기'**
   String get editorZoomFitTooltip;
+
+  /// No description provided for @thumbPlay.
+  ///
+  /// In ko, this message translates to:
+  /// **'재생'**
+  String get thumbPlay;
+
+  /// No description provided for @playerVideo.
+  ///
+  /// In ko, this message translates to:
+  /// **'영상'**
+  String get playerVideo;
+
+  /// No description provided for @playerPlay.
+  ///
+  /// In ko, this message translates to:
+  /// **'재생'**
+  String get playerPlay;
+
+  /// No description provided for @playerPause.
+  ///
+  /// In ko, this message translates to:
+  /// **'일시정지'**
+  String get playerPause;
+
+  /// No description provided for @playerPrevFrame.
+  ///
+  /// In ko, this message translates to:
+  /// **'이전 프레임'**
+  String get playerPrevFrame;
+
+  /// No description provided for @playerNextFrame.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 프레임'**
+  String get playerNextFrame;
+
+  /// No description provided for @playerLoop.
+  ///
+  /// In ko, this message translates to:
+  /// **'반복 재생'**
+  String get playerLoop;
+
+  /// No description provided for @playerOpenFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'열 수 없습니다. 이 PC에서 재생할 수 없는 파일일 수 있습니다.'**
+  String get playerOpenFailed;
 }
 
 class _AppLocalizationsDelegate

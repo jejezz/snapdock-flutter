@@ -182,6 +182,36 @@ abstract final class AppIcons {
     IconData(0xe32a, fontFamily: _family),
   );
 
+  /// `play`
+  static const play = AppIconData(
+    IconData(0xe3d1, fontFamily: _family),
+    IconData(0xe3d0, fontFamily: _family),
+  );
+
+  /// `pause`
+  static const pause = AppIconData(
+    IconData(0xe39f, fontFamily: _family),
+    IconData(0xe39e, fontFamily: _family),
+  );
+
+  /// `skipBack`
+  static const prevFrame = AppIconData(
+    IconData(0xe5a5, fontFamily: _family),
+    IconData(0xe5a4, fontFamily: _family),
+  );
+
+  /// `skipForward`
+  static const nextFrame = AppIconData(
+    IconData(0xe5a7, fontFamily: _family),
+    IconData(0xe5a6, fontFamily: _family),
+  );
+
+  /// `repeat`
+  static const loop = AppIconData(
+    IconData(0xe3f9, fontFamily: _family),
+    IconData(0xe3f6, fontFamily: _family),
+  );
+
   /// `camera`
   static const camera = AppIconData(
     IconData(0xe10f, fontFamily: _family),

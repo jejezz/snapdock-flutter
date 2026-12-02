@@ -607,4 +607,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorZoomFitTooltip => 'Fit to window';
+
+  @override
+  String get thumbPlay => 'Play';
+
+  @override
+  String get playerVideo => 'Video';
+
+  @override
+  String get playerPlay => 'Play';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String get playerPrevFrame => 'Previous frame';
+
+  @override
+  String get playerNextFrame => 'Next frame';
+
+  @override
+  String get playerLoop => 'Loop';
+
+  @override
+  String get playerOpenFailed =>
+      'Couldn\'t open it. This PC may not be able to play the file.';
 }

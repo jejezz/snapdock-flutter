@@ -595,4 +595,28 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get editorZoomFitTooltip => '화면에 맞추기';
+
+  @override
+  String get thumbPlay => '재생';
+
+  @override
+  String get playerVideo => '영상';
+
+  @override
+  String get playerPlay => '재생';
+
+  @override
+  String get playerPause => '일시정지';
+
+  @override
+  String get playerPrevFrame => '이전 프레임';
+
+  @override
+  String get playerNextFrame => '다음 프레임';
+
+  @override
+  String get playerLoop => '반복 재생';
+
+  @override
+  String get playerOpenFailed => '열 수 없습니다. 이 PC에서 재생할 수 없는 파일일 수 있습니다.';
 }
