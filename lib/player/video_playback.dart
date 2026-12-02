@@ -60,6 +60,12 @@ class VideoPlayback extends Playback {
   bool get loop => _value.isLooping;
 
   @override
+  double get speed => _value.playbackSpeed;
+
+  @override
+  void setSpeed(double speed) => _controller.setPlaybackSpeed(speed);
+
+  @override
   void play() {
     if (_value.isPlaying) return;
     // 끝까지 본 영상은 처음부터 다시 재생한다.

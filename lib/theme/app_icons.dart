@@ -212,6 +212,12 @@ abstract final class AppIcons {
     IconData(0xe3f6, fontFamily: _family),
   );
 
+  /// `caretDown`
+  static const caretDown = AppIconData(
+    IconData(0xe137, fontFamily: _family),
+    IconData(0xe136, fontFamily: _family),
+  );
+
   /// `camera`
   static const camera = AppIconData(
     IconData(0xe10f, fontFamily: _family),

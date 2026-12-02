@@ -632,4 +632,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get playerOpenFailed =>
       'Couldn\'t open it. This PC may not be able to play the file.';
+
+  @override
+  String get playerSpeed => 'Playback speed';
 }

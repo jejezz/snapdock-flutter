@@ -29,6 +29,14 @@ abstract class Playback extends ChangeNotifier implements ViewerContent {
 
   bool get playing;
 
+  /// 고를 수 있는 재생 속도. 1이 원래 속도.
+  static const speeds = [0.5, 1.0, 2.0];
+
+  /// 지금 재생 속도. 위치와 길이는 영상의 시간 그대로이고, 흐르는 빠르기만 바뀐다.
+  double get speed;
+
+  void setSpeed(double speed);
+
   /// 끝에서 처음으로 돌아가는가. 녹화가 짧아서 처음에는 켠다.
   bool get loop;
 

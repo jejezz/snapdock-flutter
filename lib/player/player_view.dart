@@ -151,6 +151,49 @@ class _Stage extends StatelessWidget {
   }
 }
 
+/// `1×`을 누르면 0.5×, 1×, 2×를 고른다.
+String formatSpeed(double speed) => speed == speed.roundToDouble() ? '${speed.round()}×' : '$speed×';
+
+class _SpeedMenu extends StatelessWidget {
+  const _SpeedMenu({required this.playback});
+
+  final Playback playback;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return PopupMenuButton<double>(
+      tooltip: l10n.playerSpeed,
+      initialValue: playback.speed,
+      onSelected: playback.setSpeed,
+      // CheckedPopupMenuItem은 Material 체크 아이콘을 쓰므로, 같은 아이콘 세트의 체크를 직접 붙인다.
+      itemBuilder: (_) => [
+        for (final speed in Playback.speeds)
+          PopupMenuItem(
+            value: speed,
+            child: Row(
+              children: [
+                SizedBox(width: 24, child: speed == playback.speed ? const AppIcon(AppIcons.check, size: 16) : null),
+                Text(formatSpeed(speed)),
+              ],
+            ),
+          ),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.sm),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(formatSpeed(playback.speed), style: theme.textTheme.titleSmall),
+            const AppIcon(AppIcons.caretDown, size: 14),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _Controls extends StatefulWidget {
   const _Controls({required this.playback});
 
@@ -228,6 +271,7 @@ class _ControlsState extends State<_Controls> {
             ),
           ],
           const SizedBox(width: AppSpacing.sm),
+          _SpeedMenu(playback: playback),
           IconButton(
             tooltip: l10n.playerLoop,
             isSelected: playback.loop,
