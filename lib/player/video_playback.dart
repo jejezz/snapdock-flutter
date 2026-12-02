@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:video_player/video_player.dart';
 
+import '../capture/capture_controller.dart';
 import '../capture/capture_service.dart';
 import 'playback.dart';
 
@@ -107,6 +108,17 @@ class VideoPlayback extends Playback {
       if (next > last) next = Duration.zero;
     }
     await seek(next);
+  }
+
+  @override
+  Future<VideoFrame?> currentFrame(CaptureController captures) async {
+    // 플레이어 위젯을 찍으면 화면 크기가 되고 영상 텍스처는 빠질 수 있어서, 파일에서 원본 크기로 뽑는다.
+    try {
+      return await captures.videoFrame(item.path, position);
+    } catch (e) {
+      debugPrint('Snapdock: could not grab the frame: $e');
+      return null;
+    }
   }
 
   @override

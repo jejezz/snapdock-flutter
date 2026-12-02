@@ -613,6 +613,14 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// 재생 중인 GIF·영상의 지금 장면을 새 이미지 항목으로 독에 더한다. 뽑지 못하면 false.
+  Future<bool> _addFrame(Playback playback) async {
+    final frame = await playback.currentFrame(_captures);
+    if (frame == null || !mounted) return false;
+    _captures.addImage(frame.png, width: frame.width, height: frame.height);
+    return true;
+  }
+
   /// 편집한 결과를 새 항목으로 더하고 닫는다. 원본 항목은 편집 전 그대로 남고, 설정에 따라 클립보드에도 복사한다.
   Future<void> _addCopy() async {
     final session = _session;
@@ -678,6 +686,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onClose: () => _close(apply: false),
             onCopy: () => _captures.copy(playback.item),
             onSave: () async => await _captures.save(playback.item) != null,
+            onFrameToImage: () => _addFrame(playback),
           ),
         final other => throw StateError('unknown viewer content: $other'),
       };

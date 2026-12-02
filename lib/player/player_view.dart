@@ -16,7 +16,14 @@ String formatPlaybackTime(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).to
 
 /// 플레이어 화면: 머리줄(뒤로·복사·저장), 그림, 재생 막대.
 class PlayerView extends StatefulWidget {
-  const PlayerView({super.key, required this.playback, required this.onClose, required this.onCopy, required this.onSave});
+  const PlayerView({
+    super.key,
+    required this.playback,
+    required this.onClose,
+    required this.onCopy,
+    required this.onSave,
+    required this.onFrameToImage,
+  });
 
   final Playback playback;
   final Future<void> Function() onClose;
@@ -24,6 +31,9 @@ class PlayerView extends StatefulWidget {
 
   /// 저장 폴더에 쓴다. 실패하면 false.
   final Future<bool> Function() onSave;
+
+  /// 지금 장면을 새 이미지 항목으로 더한다. 뽑지 못하면 false.
+  final Future<bool> Function() onFrameToImage;
 
   @override
   State<PlayerView> createState() => _PlayerViewState();
@@ -51,6 +61,23 @@ class _PlayerViewState extends State<PlayerView> {
     if (saved && mounted) _notify(AppLocalizations.of(context).thumbSaved);
   }
 
+  /// 멈춘 뒤 지금 장면을 이미지로 더한다. 재생 중이면 멈추지 않고는 어느 장면인지 정할 수 없다.
+  bool _grabbing = false;
+
+  Future<void> _frameToImage() async {
+    if (_grabbing) return;
+    _grabbing = true;
+    try {
+      playback.pause();
+      final added = await widget.onFrameToImage();
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context);
+      _notify(added ? l10n.playerFrameAdded : l10n.playerFrameFailed);
+    } finally {
+      _grabbing = false;
+    }
+  }
+
   void _notify(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -66,6 +93,7 @@ class _PlayerViewState extends State<PlayerView> {
       const SingleActivator(LogicalKeyboardKey.arrowRight): () => playback.step(1),
       command(LogicalKeyboardKey.keyC): _copy,
       command(LogicalKeyboardKey.keyS): _save,
+      const SingleActivator(LogicalKeyboardKey.keyI): _frameToImage,
       const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false): widget.onClose,
     };
   }
@@ -98,6 +126,12 @@ class _PlayerViewState extends State<PlayerView> {
                   ],
                 ),
                 actions: [
+                  OutlinedButton.icon(
+                    onPressed: _frameToImage,
+                    icon: const AppIcon(AppIcons.camera),
+                    label: Text(l10n.playerFrameToImage),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
                   OutlinedButton.icon(onPressed: _copy, icon: const AppIcon(AppIcons.copy), label: Text(l10n.thumbCopy)),
                   const SizedBox(width: AppSpacing.sm),
                   OutlinedButton.icon(onPressed: _save, icon: const AppIcon(AppIcons.save), label: Text(l10n.thumbSave)),

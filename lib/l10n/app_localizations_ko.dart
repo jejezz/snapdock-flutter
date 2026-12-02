@@ -661,4 +661,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get editorAddCopy => '사본으로 추가';
+
+  @override
+  String get playerFrameToImage => '이 장면을 이미지로';
+
+  @override
+  String get playerFrameAdded => '이미지로 추가했어요';
+
+  @override
+  String get playerFrameFailed => '이 장면을 뽑지 못했어요';
 }

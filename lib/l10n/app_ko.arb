@@ -316,5 +316,8 @@
   "editorStrength": "강도",
   "editorStrengthLow": "약하게",
   "editorStrengthHigh": "강하게",
-  "editorAddCopy": "사본으로 추가"
+  "editorAddCopy": "사본으로 추가",
+  "playerFrameToImage": "이 장면을 이미지로",
+  "playerFrameAdded": "이미지로 추가했어요",
+  "playerFrameFailed": "이 장면을 뽑지 못했어요"
 }

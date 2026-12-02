@@ -9,6 +9,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME} WIN32
   "capture_channel.cpp"
   "capture_common.cpp"
+  "capture_frame.cpp"
   "capture_overlay.cpp"
   "screen_recorder.cpp"
   "single_instance.cpp"
@@ -28,7 +29,7 @@ apply_standard_settings(${BINARY_NAME})
 # 소스는 UTF-8(한글 문자열·주석)이고, 캡처 소스는 표준 설정의 /W4 /WX는 GDI+ 변환 경고에 걸려 낮춘다.
 target_compile_options(${BINARY_NAME} PRIVATE "/utf-8")
 set_source_files_properties(
-  "capture_channel.cpp" "capture_common.cpp" "capture_overlay.cpp" "screen_recorder.cpp"
+  "capture_channel.cpp" "capture_common.cpp" "capture_frame.cpp" "capture_overlay.cpp" "screen_recorder.cpp"
   PROPERTIES COMPILE_OPTIONS "/W3;/WX-"
 )
 

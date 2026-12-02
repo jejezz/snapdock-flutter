@@ -253,6 +253,7 @@ void main() {
         onClose: () async => closed++,
         onCopy: () async => copied++,
         onSave: () async => true,
+        onFrameToImage: () async => true,
       ),
     ));
 

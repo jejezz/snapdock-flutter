@@ -291,5 +291,8 @@
   "editorStrength": "Strength",
   "editorStrengthLow": "Light",
   "editorStrengthHigh": "Strong",
-  "editorAddCopy": "Add as copy"
+  "editorAddCopy": "Add as copy",
+  "playerFrameToImage": "Frame as image",
+  "playerFrameAdded": "Added as an image",
+  "playerFrameFailed": "Couldn't grab this frame"
 }
