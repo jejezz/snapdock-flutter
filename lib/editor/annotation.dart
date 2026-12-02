@@ -1,7 +1,9 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart';
+
+import '../theme/app_theme.dart';
 
 /// 그려 넣는 도형의 종류.
 enum ShapeKind {
@@ -9,10 +11,16 @@ enum ShapeKind {
   ellipse,
   arrow,
   line,
-  pen;
+  pen,
 
-  /// 두 끝점으로 다루는가 (화살표, 직선).
-  bool get isSegment => this == arrow || this == line;
+  /// 굵고 반투명한 직선. 아래 그림에 곱해서 글자가 비쳐 보인다.
+  highlighter,
+
+  /// 번호가 적힌 동그라미. 점 하나로 놓는다.
+  number;
+
+  /// 두 끝점으로 다루는가 (화살표, 직선, 형광펜).
+  bool get isSegment => this == arrow || this == line || this == highlighter;
 
   /// 채우기를 고를 수 있는가.
   bool get fillable => this == rect || this == ellipse;
@@ -26,6 +34,13 @@ enum StrokeSize {
 
   const StrokeSize(this.pixels);
   final double pixels;
+
+  /// 번호 스티커의 지름(원본 픽셀).
+  double get badge => switch (this) {
+        thin => 28,
+        medium => 40,
+        thick => 60,
+      };
 }
 
 enum FillStyle { none, translucent, solid }
@@ -35,6 +50,9 @@ class ShapeStyle {
   const ShapeStyle({this.color = defaultColor, this.width = StrokeSize.medium, this.fill = FillStyle.none});
 
   static const defaultColor = Color(0xFFE24B4A);
+
+  /// 형광펜은 노랑으로 시작한다. 빨강으로 곱하면 글자가 붉게 물든다.
+  static const highlighter = ShapeStyle(color: Color(0xFFF2D335));
 
   /// 반투명 채우기의 불투명도.
   static const translucentAlpha = 0.25;
@@ -68,17 +86,27 @@ const boxHandles = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1)
 /// 도형 하나. 좌표는 모두 **원본 이미지**의 픽셀이라서, 회전·반전은 이미지와 도형에 함께 걸린다.
 @immutable
 class Annotation {
-  Annotation({required this.kind, required List<Offset> points, this.style = const ShapeStyle()})
+  Annotation({required this.kind, required List<Offset> points, this.style = const ShapeStyle(), this.value})
       : assert(points.isNotEmpty),
         points = List.unmodifiable(points);
 
   final ShapeKind kind;
 
-  /// 펜은 지나간 점들, 나머지는 [시작, 끝] 두 점.
+  /// 펜은 지나간 점들, 번호 스티커는 가운데 한 점, 나머지는 [시작, 끝] 두 점.
   final List<Offset> points;
   final ShapeStyle style;
 
+  /// 번호 스티커의 번호.
+  final int? value;
+
+  /// 번호 스티커의 지름.
+  double get diameter => style.width.badge;
+
+  /// 선의 실제 굵기. 형광펜은 같은 굵기 단계라도 네 배로 굵다.
+  double get strokeWidth => kind == ShapeKind.highlighter ? style.width.pixels * 4 : style.width.pixels;
+
   Rect get bounds {
+    if (kind == ShapeKind.number) return Rect.fromCircle(center: points.first, radius: diameter / 2);
     var left = points.first.dx, right = left, top = points.first.dy, bottom = top;
     for (final p in points) {
       left = math.min(left, p.dx);
@@ -91,6 +119,8 @@ class Annotation {
 
   /// 크기를 바꾸는 앵커의 위치. 화살표·직선은 두 끝, 나머지는 둘러싼 상자의 8곳.
   List<Offset> get handles {
+    // 번호 스티커는 크기를 바꾸지 않는다(굵기 단계로 고른다). 선택은 화면의 고리로 보여 준다.
+    if (kind == ShapeKind.number) return const [];
     if (kind.isSegment) return points;
     final r = bounds;
     return [
@@ -103,12 +133,13 @@ class Annotation {
   }
 
   Annotation copyWith({List<Offset>? points, ShapeStyle? style}) =>
-      Annotation(kind: kind, points: points ?? this.points, style: style ?? this.style);
+      Annotation(kind: kind, points: points ?? this.points, style: style ?? this.style, value: value);
 
   Annotation moved(Offset delta) => copyWith(points: [for (final p in points) p + delta]);
 
   /// 앵커 [handle]을 [to]로 옮긴 모양. [constrain]이면 정사각형·정원, 45° 단위를 지킨다.
   Annotation resized(int handle, Offset to, {bool constrain = false}) {
+    if (kind == ShapeKind.number) return this;
     if (kind.isSegment) {
       final other = points[1 - handle];
       final end = constrain ? constrainEnd(kind, other, to) : to;
@@ -139,8 +170,10 @@ class Annotation {
 
   /// [point]가 이 도형 위인가. 속이 빈 상자·타원은 테두리만 잡힌다. [tolerance]는 여유(원본 픽셀).
   bool hits(Offset point, double tolerance) {
-    final reach = tolerance + style.width.pixels / 2;
+    final reach = tolerance + strokeWidth / 2;
     switch (kind) {
+      case ShapeKind.number:
+        return (point - points.first).distance <= diameter / 2 + tolerance;
       case ShapeKind.rect:
         final r = bounds;
         if (!r.inflate(reach).contains(point)) return false;
@@ -160,6 +193,7 @@ class Annotation {
         if ((point - points.last).distance <= math.max(reach, _headLength / 2 + tolerance)) return true;
         return _distanceToSegment(point, points.first, points.last) <= reach;
       case ShapeKind.line:
+      case ShapeKind.highlighter:
       case ShapeKind.pen:
         if (points.length == 1) return (point - points.first).distance <= reach;
         for (var i = 1; i < points.length; i++) {
@@ -200,6 +234,20 @@ class Annotation {
         canvas.drawOval(bounds, stroke);
       case ShapeKind.line:
         canvas.drawLine(points.first, points.last, stroke);
+      case ShapeKind.highlighter:
+        // 곱하기로 그려서 아래 글자는 그대로 보이고 바탕만 물든다. 끝은 평평하게 자른다.
+        canvas.drawLine(
+          points.first,
+          points.last,
+          Paint()
+            ..color = style.color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = strokeWidth
+            ..strokeCap = StrokeCap.butt
+            ..blendMode = BlendMode.multiply,
+        );
+      case ShapeKind.number:
+        _paintNumber(canvas);
       case ShapeKind.arrow:
         final from = points.first, tip = points.last;
         final length = (tip - from).distance;
@@ -234,12 +282,44 @@ class Annotation {
     }
   }
 
+  void _paintNumber(Canvas canvas) {
+    final center = points.first, radius = diameter / 2;
+    canvas.drawCircle(center, radius, Paint()..color = style.color);
+    // 어떤 바탕에서도 보이게 흰 테두리를 두른다.
+    canvas.drawCircle(
+      center,
+      radius,
+      Paint()
+        ..color = const Color(0xFFFFFFFF)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = diameter * 0.06,
+    );
+    final text = '${value ?? 0}';
+    final scale = switch (text.length) { 1 => 0.58, 2 => 0.48, _ => 0.38 };
+    final painter = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          color: style.color.computeLuminance() > 0.55 ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+          fontSize: diameter * scale,
+          fontWeight: FontWeight.w800,
+          fontFamily: AppFonts.family,
+          fontFamilyFallback: AppFonts.fallback,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    painter.paint(canvas, center - Offset(painter.width / 2, painter.height / 2));
+    painter.dispose();
+  }
+
   Map<String, Object> toJson() => {
         'kind': kind.name,
         'points': [
           for (final p in points) ...[p.dx, p.dy],
         ],
         ...style.toJson(),
+        'value': ?value,
       };
 
   /// 모르는 종류(나중 버전의 도구)면 null.
@@ -251,15 +331,16 @@ class Annotation {
       kind: kind,
       points: [for (var i = 0; i + 1 < raw.length; i += 2) Offset((raw[i] as num).toDouble(), (raw[i + 1] as num).toDouble())],
       style: ShapeStyle.fromJson(json),
+      value: json['value'] as int?,
     );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is Annotation && other.kind == kind && other.style == style && listEquals(other.points, points);
+      other is Annotation && other.kind == kind && other.style == style && other.value == value && listEquals(other.points, points);
 
   @override
-  int get hashCode => Object.hash(kind, style, Object.hashAll(points));
+  int get hashCode => Object.hash(kind, style, value, Object.hashAll(points));
 
   @override
   String toString() => 'Annotation(${kind.name}, $points)';

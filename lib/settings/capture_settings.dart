@@ -26,6 +26,7 @@ class CaptureSettings extends ChangeNotifier {
   static const _kEmbedMetadata = 'embed_metadata';
   static const _kCopyOnDone = 'editor_copy_on_done';
   static const _kEditorStyle = 'editor_style';
+  static const _kHighlighterStyle = 'editor_highlighter_style';
   static const _kEditorCustomColor = 'editor_custom_color';
 
   final SharedPreferences _prefs;
@@ -87,6 +88,19 @@ class CaptureSettings extends ChangeNotifier {
   }
 
   Future<void> setEditorStyle(ShapeStyle style) => _prefs.setString(_kEditorStyle, jsonEncode(style.toJson()));
+
+  /// 형광펜은 색이 따로다 (노랑으로 시작).
+  ShapeStyle get highlighterStyle {
+    final raw = _prefs.getString(_kHighlighterStyle);
+    if (raw == null) return ShapeStyle.highlighter;
+    try {
+      return ShapeStyle.fromJson((jsonDecode(raw) as Map).cast<String, Object?>());
+    } catch (_) {
+      return ShapeStyle.highlighter;
+    }
+  }
+
+  Future<void> setHighlighterStyle(ShapeStyle style) => _prefs.setString(_kHighlighterStyle, jsonEncode(style.toJson()));
 
   /// 편집기에서 직접 고른 색. 없으면 null.
   Color? get editorCustomColor {

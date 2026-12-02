@@ -423,6 +423,12 @@ class _DocumentPainter extends CustomPainter {
       canvas.drawRect(Rect.fromPoints(onScreen(shape.bounds.topLeft), onScreen(shape.bounds.bottomRight)), edge..strokeWidth = 0.75);
       edge.strokeWidth = 1.5;
     }
+    if (shape.kind == ShapeKind.number) {
+      // 번호 스티커는 앵커 대신 파란 고리로 고른 것을 보여 준다.
+      final center = onScreen(shape.points.first);
+      final radius = (onScreen(shape.points.first + Offset(shape.diameter / 2, 0)) - center).distance;
+      canvas.drawCircle(center, radius + 3, edge);
+    }
     for (final handle in shape.handles) {
       _paintAnchor(canvas, onScreen(handle), edge);
     }

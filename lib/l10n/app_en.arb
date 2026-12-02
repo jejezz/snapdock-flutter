@@ -278,5 +278,10 @@
   "playerNextFrame": "Next frame",
   "playerLoop": "Loop",
   "playerOpenFailed": "Couldn't open it. This PC may not be able to play the file.",
-  "playerSpeed": "Playback speed"
+  "playerSpeed": "Playback speed",
+  "editorToolHighlighter": "Highlighter",
+  "editorToolNumber": "Number",
+  "editorSize": "Size",
+  "editorSizeSmall": "Small",
+  "editorSizeLarge": "Large"
 }

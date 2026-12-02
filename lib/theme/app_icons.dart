@@ -218,6 +218,18 @@ abstract final class AppIcons {
     IconData(0xe136, fontFamily: _family),
   );
 
+  /// `highlighter`
+  static const shapeHighlighter = AppIconData(
+    IconData(0xec77, fontFamily: _family),
+    IconData(0xec76, fontFamily: _family),
+  );
+
+  /// `numberCircleOne`
+  static const shapeNumber = AppIconData(
+    IconData(0xe36b, fontFamily: _family),
+    IconData(0xe36a, fontFamily: _family),
+  );
+
   /// `camera`
   static const camera = AppIconData(
     IconData(0xe10f, fontFamily: _family),

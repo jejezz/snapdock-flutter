@@ -635,4 +635,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerSpeed => 'Playback speed';
+
+  @override
+  String get editorToolHighlighter => 'Highlighter';
+
+  @override
+  String get editorToolNumber => 'Number';
+
+  @override
+  String get editorSize => 'Size';
+
+  @override
+  String get editorSizeSmall => 'Small';
+
+  @override
+  String get editorSizeLarge => 'Large';
 }
