@@ -32,6 +32,7 @@ import 'editor/editor_view.dart';
 import 'player/gif_playback.dart';
 import 'player/playback.dart';
 import 'player/player_view.dart';
+import 'player/video_playback.dart';
 import 'window/window_placement.dart';
 import 'l10n/app_localizations.dart';
 import 'settings/app_settings.dart';
@@ -475,7 +476,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }, focus: Platform.isWindows);
   }
 
-  /// 항목에 맞는 것을 읽어 온다: 사진은 편집기, GIF는 플레이어. 열 수 없으면 null.
+  /// 항목에 맞는 것을 읽어 온다: 사진은 편집기, GIF와 영상은 플레이어. 열 수 없으면 null.
   Future<ViewerContent?> _load(CaptureItem item) {
     final settings = widget.captureSettings;
     return switch (item.kind) {
@@ -487,7 +488,7 @@ class _HomeScreenState extends State<HomeScreen> {
           onCustomColorChanged: settings.setEditorCustomColor,
         ),
       CaptureKind.gif => GifPlayback.open(item),
-      CaptureKind.video => Future.value(),
+      CaptureKind.video => VideoPlayback.open(item),
     };
   }
 
@@ -499,7 +500,15 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       // 그림을 먼저 읽어 두어야 빈 화면이 비치지 않는다.
       final content = await _load(item);
-      if (content == null) return;
+      if (content == null) {
+        // 독은 창이 작아서 알림을 띄울 자리가 없다.
+        if (mounted && !_dock) {
+          ScaffoldMessenger.maybeOf(context)
+            ?..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).playerOpenFailed)));
+        }
+        return;
+      }
       if (!mounted) return content.dispose();
 
       final current = _session;

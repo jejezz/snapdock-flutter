@@ -616,4 +616,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get playerLoop => '반복 재생';
+
+  @override
+  String get playerOpenFailed => '열 수 없습니다. 이 PC에서 재생할 수 없는 파일일 수 있습니다.';
+
+  @override
+  String get playerSpeed => '재생 속도';
 }

@@ -276,5 +276,7 @@
   "playerPause": "Pause",
   "playerPrevFrame": "Previous frame",
   "playerNextFrame": "Next frame",
-  "playerLoop": "Loop"
+  "playerLoop": "Loop",
+  "playerOpenFailed": "Couldn't open it. This PC may not be able to play the file.",
+  "playerSpeed": "Playback speed"
 }

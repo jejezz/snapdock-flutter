@@ -20,8 +20,10 @@ import 'package:snapdock/player/player_view.dart';
 import 'package:snapdock/settings/capture_settings.dart';
 import 'package:snapdock/theme/app_theme.dart';
 import 'package:snapdock/tray/tray_controller.dart';
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import 'gif_fixture.dart';
+import 'video_playback_test.dart' show FakeVideoPlatform;
 
 class _FakeService extends CaptureService {
   _FakeService(this.png);
@@ -33,21 +35,24 @@ class _FakeService extends CaptureService {
   /// 주면 다음 캡처는 이 GIF 녹화다.
   String? gifPath;
 
+  /// 주면 다음 캡처는 이 MP4 녹화다.
+  String? videoPath;
+
   @override
   Future<CaptureResult?> captureRegion({required CaptureShape shape}) async {
-    final gif = gifPath;
-    if (gif == null) {
+    final recording = gifPath ?? videoPath;
+    if (recording == null) {
       return CaptureResult(action: CaptureAction.edit, shape: CaptureShape.rect, png: png, width: 40, height: 20);
     }
     return CaptureResult(
       action: CaptureAction.copy,
       shape: CaptureShape.rect,
-      kind: CaptureKind.gif,
+      kind: gifPath != null ? CaptureKind.gif : CaptureKind.video,
       png: png,
       width: 4,
       height: 2,
       durationMs: 1500,
-      savedPath: gif,
+      savedPath: recording,
     );
   }
 
@@ -366,6 +371,48 @@ void main() {
     await docking;
     expect(find.byType(DockView), findsOneWidget);
     expect(settings.dockMode, isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('an MP4 opens in the same player, and one the PC cannot play says so', (tester) async {
+    final video = FakeVideoPlatform();
+    VideoPlayerPlatform.instance = video;
+    addTearDown(video.events.close);
+    await start(tester, dock: false);
+    service.videoPath = '${dir.path}${Platform.pathSeparator}rec.mp4';
+    unawaited(captures.capture());
+    await settle(tester);
+    expect(find.byType(PlayerView), findsNothing);
+
+    captures.requestOpen(captures.items.single);
+    await settle(tester);
+    expect(find.byType(PlayerView), findsOneWidget);
+    expect(find.text('영상'), findsOneWidget);
+    expect(find.text('640 × 360 · 0:03'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await settle(tester);
+    expect(video.calls, contains('pause'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await settle(tester);
+    expect(find.byType(PlayerView), findsNothing);
+    expect(video.calls, contains('dispose'));
+
+    // 코덱이 없는 PC: 아무 일도 없는 것처럼 보이지 않게 알리고, 다른 항목은 계속 열린다.
+    video.failToCreate = true;
+    captures.requestOpen(captures.items.single);
+    // 알림은 몇 초 뒤에 사라지므로 길게 기다리지 않는다.
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(PlayerView), findsNothing);
+    expect(find.text('열 수 없습니다. 이 PC에서 재생할 수 없는 파일일 수 있습니다.'), findsOneWidget);
+    video.failToCreate = false;
+    captures.requestOpen(captures.items.single);
+    await settle(tester);
+    expect(find.byType(PlayerView), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));
