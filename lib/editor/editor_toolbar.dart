@@ -18,6 +18,7 @@ const toolShortcuts = {
   EditTool.pen: 'P',
   EditTool.highlighter: 'H',
   EditTool.number: 'N',
+  EditTool.text: 'T',
 };
 
 const cropShortcut = 'C';
@@ -57,6 +58,7 @@ class EditorToolBar extends StatelessWidget {
         );
     const divider = SizedBox(height: 24, child: VerticalDivider(width: AppSpacing.lg));
 
+    final compact = MediaQuery.sizeOf(context).width < 1100;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
       child: Row(
@@ -70,6 +72,7 @@ class EditorToolBar extends StatelessWidget {
           tool(EditTool.pen, l10n.editorToolPen, AppIcons.shapePen),
           tool(EditTool.highlighter, l10n.editorToolHighlighter, AppIcons.shapeHighlighter),
           tool(EditTool.number, l10n.editorToolNumber, AppIcons.shapeNumber),
+          tool(EditTool.text, l10n.editorToolText, AppIcons.shapeText),
           divider,
           IconButton(
             tooltip: '${l10n.editorToolCrop} ($cropShortcut)',
@@ -84,11 +87,19 @@ class EditorToolBar extends StatelessWidget {
           action(l10n.editorFlipVertical, AppIcons.flipVertical, editor.flipVertically),
           action(l10n.editorResize, AppIcons.resize, () => _resize(context)),
           const Spacer(),
-          TextButton.icon(
-            onPressed: editor.document.isEmpty ? null : editor.revert,
-            icon: const AppIcon(AppIcons.revert),
-            label: Text(l10n.thumbRevert),
-          ),
+          // 도구가 늘어 좁은 창(최소 960px)에서는 글자를 빼고 아이콘만 둔다.
+          if (compact)
+            IconButton(
+              tooltip: l10n.thumbRevert,
+              icon: const AppIcon(AppIcons.revert),
+              onPressed: editor.document.isEmpty ? null : editor.revert,
+            )
+          else
+            TextButton.icon(
+              onPressed: editor.document.isEmpty ? null : editor.revert,
+              icon: const AppIcon(AppIcons.revert),
+              label: Text(l10n.thumbRevert),
+            ),
         ],
       ),
     );
@@ -164,22 +175,23 @@ class EditorStyleBar extends StatelessWidget {
             ),
             divider,
             // 번호 스티커는 굵기가 아니라 크기를 고른다.
-            Text(kind == ShapeKind.number ? l10n.editorSize : l10n.editorStrokeWidth, style: labelStyle),
+            Text(EditorController.sizesByStep(kind) ? l10n.editorSize : l10n.editorStrokeWidth, style: labelStyle),
             const SizedBox(width: AppSpacing.sm),
             SegmentedButton<StrokeSize>(
               showSelectedIcon: false,
               style: compact,
               segments: [
-                ButtonSegment(value: StrokeSize.thin, label: Text(kind == ShapeKind.number ? l10n.editorSizeSmall : l10n.editorWidthThin)),
+                ButtonSegment(value: StrokeSize.thin, label: Text(EditorController.sizesByStep(kind) ? l10n.editorSizeSmall : l10n.editorWidthThin)),
                 ButtonSegment(value: StrokeSize.medium, label: Text(l10n.editorWidthMedium)),
-                ButtonSegment(value: StrokeSize.thick, label: Text(kind == ShapeKind.number ? l10n.editorSizeLarge : l10n.editorWidthThick)),
+                ButtonSegment(value: StrokeSize.thick, label: Text(EditorController.sizesByStep(kind) ? l10n.editorSizeLarge : l10n.editorWidthThick)),
               ],
               selected: {style.width},
               onSelectionChanged: (s) => editor.setStrokeSize(s.single),
             ),
             if (kind.fillable) ...[
               divider,
-              Text(l10n.editorFill, style: labelStyle),
+              // 글자에서는 채우기가 배경 상자다.
+              Text(kind == ShapeKind.text ? l10n.editorBackground : l10n.editorFill, style: labelStyle),
               const SizedBox(width: AppSpacing.sm),
               SegmentedButton<FillStyle>(
                 showSelectedIcon: false,

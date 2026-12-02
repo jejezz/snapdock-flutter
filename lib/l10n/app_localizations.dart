@@ -1279,6 +1279,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'크게'**
   String get editorSizeLarge;
+
+  /// No description provided for @editorToolText.
+  ///
+  /// In ko, this message translates to:
+  /// **'텍스트'**
+  String get editorToolText;
+
+  /// No description provided for @editorBackground.
+  ///
+  /// In ko, this message translates to:
+  /// **'배경'**
+  String get editorBackground;
 }
 
 class _AppLocalizationsDelegate

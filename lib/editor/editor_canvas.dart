@@ -65,7 +65,8 @@ class _EditorCanvasState extends State<EditorCanvas> {
 
   /// Space를 누르고 있는 동안에는 손 모양으로 바꾼다. 키를 가로채지는 않는다.
   bool _onKey(KeyEvent event) {
-    if (event.logicalKey == LogicalKeyboardKey.space && event is! KeyRepeatEvent) {
+    // 글자를 쓰는 중의 Space는 띄어쓰기다.
+    if (!editor.editingText && event.logicalKey == LogicalKeyboardKey.space && event is! KeyRepeatEvent) {
       final down = event is KeyDownEvent;
       if (down != _space) setState(() => _space = down);
     }
@@ -211,6 +212,7 @@ class _EditorCanvasState extends State<EditorCanvas> {
                   source: editor.source,
                   document: editor.preview,
                   selected: editor.selected,
+                  hidden: editor.hiddenShape,
                   crop: crop,
                   cropSize: editor.outputSize,
                   badgeStyle: (Theme.of(context).textTheme.bodySmall ?? const TextStyle()).copyWith(color: Colors.white),
@@ -230,10 +232,33 @@ class _EditorCanvasState extends State<EditorCanvas> {
               Positioned.fill(child: ClipRect(child: canvas)),
               // 끄는 동안에는 막대를 치워 영역을 가리지 않게 한다.
               if (crop != null && !editor.dragging) _cropBar(crop, layout, box.biggest),
+              if (editor.textEdit != null) _textOverlay(editor.textEdit!, layout, box.biggest),
               Positioned(right: AppSpacing.md, bottom: AppSpacing.md, child: _ZoomChip(viewport: viewport)),
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// 글자를 쓰는 입력 칸. 그림에서 글자가 놓일 자리에 같은 모양(크기, 색, 배경)으로 얹는다.
+  Widget _textOverlay(TextEdit edit, ({double scale, Offset origin}) layout, Size box) {
+    final document = editor.preview;
+    final corners = [for (final p in edit.annotation.outline) document.toOutput(p, editor.sourceSize)];
+    final top = corners.reduce((a, b) => Offset(math.min(a.dx, b.dx), math.min(a.dy, b.dy)));
+    final at = layout.origin + top * layout.scale;
+    // 원본 픽셀 하나가 화면에서 몇 픽셀인가.
+    final fontScale = layout.scale / editor.sourcePerOutput;
+    return Positioned(
+      left: at.dx,
+      top: at.dy,
+      child: _TextOverlay(
+        key: ObjectKey(edit),
+        edit: edit,
+        fontScale: fontScale,
+        maxWidth: math.max(120, box.width - at.dx - AppSpacing.md),
+        onChanged: editor.setText,
+        onCommit: editor.commitText,
       ),
     );
   }
@@ -270,6 +295,70 @@ class _EditorCanvasState extends State<EditorCanvas> {
                 const SizedBox(width: AppSpacing.sm),
                 FilledButton.icon(onPressed: editor.applyCrop, icon: const AppIcon(AppIcons.check), label: Text(l10n.editorCropApply)),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 글자를 쓰는 입력 칸. 한글 입력기가 동작하도록 진짜 `TextField`를 쓴다.
+class _TextOverlay extends StatefulWidget {
+  const _TextOverlay({
+    super.key,
+    required this.edit,
+    required this.fontScale,
+    required this.maxWidth,
+    required this.onChanged,
+    required this.onCommit,
+  });
+
+  final TextEdit edit;
+  final double fontScale;
+  final double maxWidth;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onCommit;
+
+  @override
+  State<_TextOverlay> createState() => _TextOverlayState();
+}
+
+class _TextOverlayState extends State<_TextOverlay> {
+  late final _controller = TextEditingController(text: widget.edit.text)
+    ..selection = TextSelection.collapsed(offset: widget.edit.text.length);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final shape = widget.edit.annotation;
+    final style = shape.textStyle(scale: widget.fontScale);
+    final fontSize = style.fontSize!;
+    final boxColor = shape.boxColor;
+    // 그림이 글자를 그릴 때와 같은 안쪽 여백.
+    final padding = boxColor == null ? EdgeInsets.zero : EdgeInsets.symmetric(horizontal: fontSize * 0.3, vertical: fontSize * 0.15);
+    return DecoratedBox(
+      decoration: BoxDecoration(color: boxColor, borderRadius: BorderRadius.circular(fontSize * 0.2)),
+      child: Padding(
+        padding: padding,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minWidth: fontSize * 0.6, maxWidth: widget.maxWidth),
+          child: IntrinsicWidth(
+            child: TextField(
+              controller: _controller,
+              autofocus: true,
+              maxLines: null,
+              style: style,
+              cursorColor: shape.textColor,
+              decoration: const InputDecoration.collapsed(hintText: null),
+              onChanged: widget.onChanged,
+              // 다른 곳을 누르면 쓰던 글자를 놓는다 (색·크기 단추를 누를 때도 그렇다).
+              onTapOutside: (_) => widget.onCommit(),
             ),
           ),
         ),
@@ -353,6 +442,7 @@ class _DocumentPainter extends CustomPainter {
     required this.source,
     required this.document,
     required this.selected,
+    required this.hidden,
     required this.crop,
     required this.cropSize,
     required this.badgeStyle,
@@ -372,6 +462,9 @@ class _DocumentPainter extends CustomPainter {
   final ui.Image source;
   final EditDocument document;
   final Annotation? selected;
+
+  /// 입력 칸이 대신 보여 주는 글자의 순번.
+  final int? hidden;
 
   /// 자르는 중이면 고른 영역(원본 좌표)과, 적용했을 때의 크기.
   final Rect? crop;
@@ -406,7 +499,13 @@ class _DocumentPainter extends CustomPainter {
       }
     }
     canvas.scale(scale);
-    paintDocument(canvas, source, document, filterQuality: crisp ? FilterQuality.none : FilterQuality.medium);
+    paintDocument(
+      canvas,
+      source,
+      document,
+      filterQuality: crisp ? FilterQuality.none : FilterQuality.medium,
+      hidden: hidden == null ? const {} : {hidden!},
+    );
     canvas.restore();
 
     // 앵커는 이미지 가장자리에서 잘리지 않게 자르기 밖에서, 확대와 무관한 크기로 그린다.
@@ -422,6 +521,11 @@ class _DocumentPainter extends CustomPainter {
     if (shape.kind == ShapeKind.pen) {
       canvas.drawRect(Rect.fromPoints(onScreen(shape.bounds.topLeft), onScreen(shape.bounds.bottomRight)), edge..strokeWidth = 0.75);
       edge.strokeWidth = 1.5;
+    }
+    if (shape.kind == ShapeKind.text) {
+      // 글자는 앵커 대신 파란 테두리로 고른 것을 보여 준다. 이미지가 돌아가 있으면 상자도 함께 돈다.
+      final path = Path()..addPolygon([for (final p in shape.outline) onScreen(p)], true);
+      canvas.drawPath(path, edge);
     }
     if (shape.kind == ShapeKind.number) {
       // 번호 스티커는 앵커 대신 파란 고리로 고른 것을 보여 준다.
@@ -488,6 +592,7 @@ class _DocumentPainter extends CustomPainter {
       old.source != source ||
       old.document != document ||
       old.selected != selected ||
+      old.hidden != hidden ||
       old.crop != crop ||
       old.cropSize != cropSize ||
       old.badgeStyle != badgeStyle ||

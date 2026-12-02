@@ -308,5 +308,7 @@
   "editorToolNumber": "번호",
   "editorSize": "크기",
   "editorSizeSmall": "작게",
-  "editorSizeLarge": "크게"
+  "editorSizeLarge": "크게",
+  "editorToolText": "텍스트",
+  "editorBackground": "배경"
 }

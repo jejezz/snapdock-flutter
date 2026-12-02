@@ -49,11 +49,29 @@ class _EditorViewState extends State<EditorView> {
 
   @override
   void dispose() {
+    editor.removeListener(_refocusAfterText);
+    _rootFocus.dispose();
     _viewport.dispose();
     super.dispose();
   }
 
   EditorController get editor => widget.editor;
+
+  /// 글자 입력 칸이 사라지면 초점을 편집기로 돌려, 단축키가 다시 듣게 한다.
+  final _rootFocus = FocusNode();
+  bool _wasEditingText = false;
+
+  @override
+  void initState() {
+    super.initState();
+    editor.addListener(_refocusAfterText);
+  }
+
+  void _refocusAfterText() {
+    final editing = editor.editingText;
+    if (_wasEditingText && !editing) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? _rootFocus.requestFocus() : null);
+    _wasEditingText = editing;
+  }
 
   static const _letters = {
     'V': LogicalKeyboardKey.keyV,
@@ -64,10 +82,12 @@ class _EditorViewState extends State<EditorView> {
     'P': LogicalKeyboardKey.keyP,
     'H': LogicalKeyboardKey.keyH,
     'N': LogicalKeyboardKey.keyN,
+    'T': LogicalKeyboardKey.keyT,
   };
 
   // 자르는 중에 내보내면 지금 고른 영역으로 자른 것을 내보낸다.
   Future<void> _done() async {
+    editor.commitText();
     editor.applyCrop();
     await widget.onDone();
   }
@@ -82,12 +102,14 @@ class _EditorViewState extends State<EditorView> {
   }
 
   Future<void> _copy() async {
+    editor.commitText();
     editor.applyCrop();
     await widget.onCopy();
     if (mounted) _notify(AppLocalizations.of(context).thumbCopied);
   }
 
   Future<void> _save() async {
+    editor.commitText();
     editor.applyCrop();
     final saved = await widget.onSave();
     if (saved && mounted) _notify(AppLocalizations.of(context).thumbSaved);
@@ -127,6 +149,15 @@ class _EditorViewState extends State<EditorView> {
   }
 
   Map<ShortcutActivator, VoidCallback> _shortcuts() {
+    // 글자를 쓰는 중에는 글자 키(R, H, T…)와 Delete·Backspace·Ctrl+C가 입력으로 가야 하므로, 끝내는 키만 남긴다.
+    // 단축키가 글자를 먼저 가로채면 그 글자는 칸에 입력되지 않는다.
+    if (editor.editingText) {
+      return {
+        const SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false): _escape,
+        SingleActivator(LogicalKeyboardKey.enter, control: !Platform.isMacOS, meta: Platform.isMacOS, includeRepeats: false):
+            editor.commitText,
+      };
+    }
     final mac = Platform.isMacOS;
     SingleActivator command(LogicalKeyboardKey key, {bool shift = false}) =>
         SingleActivator(key, meta: mac, control: !mac, shift: shift);
@@ -162,15 +193,18 @@ class _EditorViewState extends State<EditorView> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final mod = Platform.isMacOS ? '⌘' : 'Ctrl+';
-    return CallbackShortcuts(
-      bindings: _shortcuts(),
-      child: Focus(
-        autofocus: true,
-        child: ListenableBuilder(
-          listenable: editor,
-          builder: (context, _) {
-            final size = editor.outputSize;
-            return Scaffold(
+    return ListenableBuilder(
+      listenable: editor,
+      builder: (context, _) {
+        final size = editor.outputSize;
+        // 단축키는 편집 상태에 따라 달라지므로(글자를 쓰는 중에는 거의 다 꺼진다) 편집기가 바뀔 때마다 새로 건다.
+        // 키는 초점이 있는 곳에서 위로 올라가므로 CallbackShortcuts는 초점 위쪽에 있어야 한다.
+        return CallbackShortcuts(
+          bindings: _shortcuts(),
+          child: Focus(
+            focusNode: _rootFocus,
+            autofocus: true,
+            child: Scaffold(
               appBar: AppBar(
                 flexibleSpace: const FocusTint(),
                 leading: IconButton(tooltip: '${l10n.editorBack} (Esc)', icon: const AppIcon(AppIcons.back), onPressed: _cancel),
@@ -212,10 +246,10 @@ class _EditorViewState extends State<EditorView> {
                   Expanded(child: EditorCanvas(editor: editor, viewport: _viewport)),
                 ],
               ),
-            );
-          },
-        ),
-      ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

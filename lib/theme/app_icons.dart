@@ -230,6 +230,12 @@ abstract final class AppIcons {
     IconData(0xe36a, fontFamily: _family),
   );
 
+  /// `textT`
+  static const shapeText = AppIconData(
+    IconData(0xe48b, fontFamily: _family),
+    IconData(0xe48a, fontFamily: _family),
+  );
+
   /// `camera`
   static const camera = AppIconData(
     IconData(0xe10f, fontFamily: _family),

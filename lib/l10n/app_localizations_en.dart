@@ -650,4 +650,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorSizeLarge => 'Large';
+
+  @override
+  String get editorToolText => 'Text';
+
+  @override
+  String get editorBackground => 'Background';
 }
