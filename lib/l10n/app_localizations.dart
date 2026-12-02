@@ -1327,6 +1327,24 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'사본으로 추가'**
   String get editorAddCopy;
+
+  /// No description provided for @playerFrameToImage.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 장면을 이미지로'**
+  String get playerFrameToImage;
+
+  /// No description provided for @playerFrameAdded.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미지로 추가했어요'**
+  String get playerFrameAdded;
+
+  /// No description provided for @playerFrameFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 장면을 뽑지 못했어요'**
+  String get playerFrameFailed;
 }
 
 class _AppLocalizationsDelegate

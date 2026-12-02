@@ -52,6 +52,9 @@ abstract class Playback extends ChangeNotifier implements ViewerContent {
   /// 멈추고 프레임을 [delta]만큼 옮긴다.
   Future<void> step(int delta);
 
+  /// 지금 장면을 원본 크기의 PNG로 뽑는다. 뽑지 못하면 null.
+  Future<VideoFrame?> currentFrame(CaptureController captures);
+
   /// 지금 장면.
   Widget buildPicture(BuildContext context);
 }

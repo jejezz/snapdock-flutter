@@ -1,3 +1,4 @@
+import AVFoundation
 import Cocoa
 import FlutterMacOS
 import ServiceManagement
@@ -9,6 +10,7 @@ import ServiceManagement
 ///   openPermissionSettings            시스템 설정의 화면 기록 항목을 연다
 ///   captureRegion {shape}  -> Map?    영역을 고르게 한다. 취소하면 null
 ///   copyImage {png}                   PNG를 클립보드에 넣는다
+///   frameAt {path, ms} -> Map?        영상의 한 장면을 원본 크기 PNG로 ({png, width, height}). 못 뽑으면 null
 enum CaptureChannel {
   static let name = "art.zoomon.snapdock/capture"
 
@@ -85,6 +87,16 @@ enum CaptureChannel {
           return
         }
         result(saveFile(path))
+      case "frameAt":
+        guard let args = call.arguments as? [String: Any], let path = args["path"] as? String else {
+          result(FlutterError(code: "bad_args", message: "path is required", details: nil))
+          return
+        }
+        let ms = (args["ms"] as? NSNumber)?.int64Value ?? 0
+        DispatchQueue.global(qos: .userInitiated).async {
+          let frame = videoFrame(path: path, ms: ms)
+          DispatchQueue.main.async { result(frame) }
+        }
       case "copyImage":
         guard let args = call.arguments as? [String: Any], let png = (args["png"] as? FlutterStandardTypedData)?.data else {
           result(FlutterError(code: "bad_args", message: "png is required", details: nil))
@@ -132,6 +144,20 @@ enum CaptureChannel {
       }
       result(map)
     }
+  }
+
+  /// 영상의 [ms] 장면을 원본 크기 PNG로 뽑는다. 방향 정보(회전)는 반영한다.
+  private static func videoFrame(path: String, ms: Int64) -> [String: Any]? {
+    let generator = AVAssetImageGenerator(asset: AVAsset(url: URL(fileURLWithPath: path)))
+    generator.appliesPreferredTrackTransform = true
+    // 가까운 키프레임이 아니라 정확히 그 장면을 달라고 한다.
+    generator.requestedTimeToleranceBefore = .zero
+    generator.requestedTimeToleranceAfter = .zero
+    let time = CMTime(value: max(0, ms), timescale: 1000)
+    guard let image = try? generator.copyCGImage(at: time, actualTime: nil) else { return nil }
+    let rep = NSBitmapImageRep(cgImage: image)
+    guard let png = rep.representation(using: .png, properties: [:]) else { return nil }
+    return ["png": FlutterStandardTypedData(bytes: png), "width": image.width, "height": image.height]
   }
 
   private static func copyToPasteboard(_ png: Data) {

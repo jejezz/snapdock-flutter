@@ -251,6 +251,9 @@ class CaptureController extends ChangeNotifier {
 
   Future<String?> savePng(Uint8List png) => _service.saveImage(png);
 
+  /// 영상 파일의 [position] 장면을 원본 크기로 뽑는다. 뽑지 못하면 null.
+  Future<VideoFrame?> videoFrame(String path, Duration position) => _service.frameAt(path, position);
+
   Future<void> copy(CaptureItem item) async {
     if (item.kind == CaptureKind.image) {
       await _service.copyImage(await File(item.path).readAsBytes());

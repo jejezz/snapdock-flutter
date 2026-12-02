@@ -135,6 +135,13 @@ class CaptureService {
   Future<void> copyImage(Uint8List png) =>
       _channel.invokeMethod<void>('copyImage', {'png': png});
 
+  /// 영상의 [position] 장면을 원본 크기의 PNG로 뽑는다. 뽑지 못하면 null.
+  Future<VideoFrame?> frameAt(String path, Duration position) async {
+    final raw = await _channel.invokeMapMethod<String, Object?>('frameAt', {'path': path, 'ms': position.inMilliseconds});
+    if (raw == null) return null;
+    return VideoFrame(png: raw['png']! as Uint8List, width: raw['width']! as int, height: raw['height']! as int);
+  }
+
   Future<void> copyFile(String path) =>
       _channel.invokeMethod<void>('copyFile', {'path': path});
 
@@ -200,6 +207,15 @@ class CaptureService {
       rethrow;
     }
   }
+}
+
+/// 영상에서 뽑은 한 장면.
+class VideoFrame {
+  const VideoFrame({required this.png, required this.width, required this.height});
+
+  final Uint8List png;
+  final int width;
+  final int height;
 }
 
 class CaptureResult {

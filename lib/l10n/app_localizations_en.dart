@@ -674,4 +674,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorAddCopy => 'Add as copy';
+
+  @override
+  String get playerFrameToImage => 'Frame as image';
+
+  @override
+  String get playerFrameAdded => 'Added as an image';
+
+  @override
+  String get playerFrameFailed => 'Couldn\'t grab this frame';
 }

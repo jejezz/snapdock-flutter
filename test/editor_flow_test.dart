@@ -56,6 +56,18 @@ class _FakeService extends CaptureService {
     );
   }
 
+  /// 영상에서 뽑아 달라고 한 장면들 (경로, 위치).
+  final framesAsked = <(String, Duration)>[];
+
+  /// false면 장면을 뽑지 못한다.
+  bool framesWork = true;
+
+  @override
+  Future<VideoFrame?> frameAt(String path, Duration position) async {
+    framesAsked.add((path, position));
+    return framesWork ? VideoFrame(png: png, width: 640, height: 360) : null;
+  }
+
   @override
   Future<void> copyFile(String path) async => copiedFiles.add(path);
 
@@ -119,6 +131,14 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump(const Duration(milliseconds: 500));
+    }
+  }
+
+  /// 알림이 사라지기 전에 멈추는 짧은 대기.
+  Future<void> brief(WidgetTester tester) async {
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 100));
     }
   }
 
@@ -446,6 +466,63 @@ void main() {
     await docking;
     expect(find.byType(DockView), findsOneWidget);
     expect(settings.dockMode, isTrue);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('a GIF frame becomes a new image in the dock, without leaving the player', (tester) async {
+    await start(tester, dock: false);
+    await captureGif(tester);
+    captures.requestOpen(captures.items.single);
+    await settle(tester);
+    expect(find.byType(PlayerView), findsOneWidget);
+
+    await tester.tap(find.byTooltip('다음 프레임 (→)'));
+    await settle(tester);
+    expect(find.text('2 / 3'), findsOneWidget);
+    await tester.tap(find.text('이 장면을 이미지로'));
+    await brief(tester);
+
+    expect(find.byType(PlayerView), findsOneWidget, reason: 'one can grab several frames in a row');
+    expect(find.text('이미지로 추가했어요'), findsOneWidget);
+    expect(captures.items.length, 2);
+    final added = captures.items.first;
+    expect(added.kind, CaptureKind.image);
+    expect((added.width, added.height), (4, 2), reason: 'the size of the GIF');
+    expect(File(added.path).readAsBytesSync().sublist(1, 4), 'PNG'.codeUnits);
+    expect(captures.items.last.kind, CaptureKind.gif, reason: 'the GIF itself is untouched');
+    expect(service.framesAsked, isEmpty, reason: 'a GIF needs no native help');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('an MP4 frame is asked from the native side at the paused position, and a failure says so', (tester) async {
+    final video = FakeVideoPlatform();
+    VideoPlayerPlatform.instance = video;
+    addTearDown(video.events.close);
+    await start(tester, dock: false);
+    final path = service.videoPath = '${dir.path}${Platform.pathSeparator}rec.mp4';
+    unawaited(captures.capture());
+    await settle(tester);
+    captures.requestOpen(captures.items.single);
+    await settle(tester);
+    expect(find.byType(PlayerView), findsOneWidget);
+
+    await tester.tap(find.text('이 장면을 이미지로'));
+    await brief(tester);
+    expect(video.calls, contains('pause'), reason: 'the frame is the one it stopped on');
+    expect(service.framesAsked.single.$1, path);
+    expect(captures.items.length, 2);
+    expect((captures.items.first.width, captures.items.first.height), (640, 360), reason: 'the size of the video, not of the window');
+    expect(find.text('이미지로 추가했어요'), findsOneWidget);
+
+    service.framesWork = false;
+    await tester.tap(find.text('이 장면을 이미지로'));
+    await brief(tester);
+    expect(captures.items.length, 2);
+    expect(find.text('이 장면을 뽑지 못했어요'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));

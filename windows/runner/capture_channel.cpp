@@ -10,6 +10,7 @@
 #include <memory>
 
 #include "capture_common.h"
+#include "capture_frame.h"
 #include "capture_overlay.h"
 #include "screen_recorder.h"
 
@@ -262,6 +263,8 @@ class Handler {
       const auto* png = BytesArg(args, "png");
       if (!png) return result->Error("bad_args", "png is required");
       ReplyPath(SavePng(*png), *result);
+    } else if (method == "frameAt") {
+      FrameAt(args, *result);
     } else if (method == "saveFile") {
       std::wstring path = StringArg(args, "path");
       if (path.empty()) return result->Error("bad_args", "path is required");
@@ -275,6 +278,26 @@ class Handler {
   static void ReplyPath(const std::wstring& path, Result& result) {
     if (path.empty()) result.Success();
     else result.Success(EncodableValue(ToUtf8(path)));
+  }
+
+  // 영상의 한 장면을 원본 크기 PNG로 돌려준다: {png, width, height}. 뽑지 못하면 null.
+  static void FrameAt(const EncodableMap* args, Result& result) {
+    const std::wstring path = StringArg(args, "path");
+    if (path.empty()) return result.Error("bad_args", "path is required");
+    int64_t ms = 0;
+    if (const EncodableValue* v = Find(args, "ms")) {
+      if (const auto* i = std::get_if<int32_t>(v)) ms = *i;
+      else if (const auto* l = std::get_if<int64_t>(v)) ms = *l;
+    }
+    Bgra frame;
+    if (!ReadVideoFrame(path, ms < 0 ? 0 : ms, &frame)) return result.Success();
+    std::vector<uint8_t> png = EncodePng(frame);
+    if (png.empty()) return result.Success();
+    EncodableMap map;
+    map[EncodableValue("png")] = EncodableValue(std::move(png));
+    map[EncodableValue("width")] = EncodableValue(frame.width);
+    map[EncodableValue("height")] = EncodableValue(frame.height);
+    result.Success(EncodableValue(std::move(map)));
   }
 
   static void Configure(const EncodableMap* args) {

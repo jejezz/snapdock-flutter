@@ -5,6 +5,8 @@
 //
 // SNAPDOCK_TEST_MP4가 없으면 건너뛴다. H.264 MP4면 아무 파일이나 된다(Snapdock으로 녹화한 것이면 가장 좋다).
 
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -115,4 +117,37 @@ void main() {
     expect(playback.playing, isTrue);
     expect(playback.position, lessThan(const Duration(seconds: 2)));
   }, skip: _path.isEmpty);
+
+  testWidgets('the native side hands back a real frame at its original size', (tester) async {
+    final item = CaptureItem(
+      id: 1,
+      kind: CaptureKind.video,
+      path: _path,
+      previewPath: _path,
+      width: 1,
+      height: 1,
+      shape: CaptureShape.rect,
+      createdAt: DateTime(2026),
+    );
+    final playback = (await VideoPlayback.open(item))!;
+    addTearDown(playback.dispose);
+    final service = CaptureService();
+
+    for (final at in [Duration.zero, playback.duration ~/ 2, playback.duration - const Duration(milliseconds: 50)]) {
+      final frame = await service.frameAt(_path, at);
+      expect(frame, isNotNull, reason: 'at $at');
+      expect(frame!.png.sublist(1, 4), 'PNG'.codeUnits);
+      expect(Size(frame.width.toDouble(), frame.height.toDouble()), playback.size, reason: 'the video size at $at');
+      final image = (await (await ui.instantiateImageCodec(frame.png)).getNextFrame()).image;
+      final pixels = (await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba))!;
+      var distinct = <int>{};
+      for (var i = 0; i < pixels.lengthInBytes; i += 4 * 997) {
+        distinct.add(pixels.getUint32(i));
+      }
+      debugPrint('frame at $at: ${frame.width}×${frame.height}, ${distinct.length} distinct colors in a sample');
+      expect(distinct.length, greaterThan(1), reason: 'not a blank picture at $at');
+      expect(pixels.getUint8(3), 255, reason: 'opaque');
+    }
+    expect(await service.frameAt('${_path}_missing.mp4', Duration.zero), isNull);
+  });
 }

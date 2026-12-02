@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 
+import '../capture/capture_controller.dart';
 import '../capture/capture_service.dart';
 import 'gif_timing.dart';
 import 'playback.dart';
@@ -270,6 +271,19 @@ class GifPlayback extends Playback {
       }
     } finally {
       _decoding = null;
+    }
+  }
+
+  @override
+  Future<VideoFrame?> currentFrame(CaptureController captures) async {
+    // 화면에 있는 그림이 바뀔 수 있으니 사본으로 인코딩한다.
+    final image = _image.clone();
+    try {
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (bytes == null) return null;
+      return VideoFrame(png: bytes.buffer.asUint8List(), width: image.width, height: image.height);
+    } finally {
+      image.dispose();
     }
   }
 
