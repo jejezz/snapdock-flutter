@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -20,7 +21,16 @@ enum ShapeKind {
   number,
 
   /// 글자. 점 하나(왼쪽 위)로 놓고, 크기는 굵기 단계, 배경은 채우기로 고른다.
-  text;
+  text,
+
+  /// 영역을 네모 칸으로 뭉갠다. 개인정보를 가리는 데 쓴다.
+  mosaic,
+
+  /// 영역을 흐리게 한다.
+  blur;
+
+  /// 색을 고르는 도형인가. 모자이크와 흐리게는 그림을 가공할 뿐이라 색이 없다.
+  bool get hasColor => this != mosaic && this != blur;
 
   /// 두 끝점으로 다루는가 (화살표, 직선, 형광펜).
   bool get isSegment => this == arrow || this == line || this == highlighter;
@@ -50,6 +60,20 @@ enum StrokeSize {
         thin => 20,
         medium => 32,
         thick => 52,
+      };
+
+  /// 모자이크 한 칸의 변(원본 픽셀). 강도 단계가 높을수록 크다.
+  double get mosaicBlock => switch (this) {
+        thin => 10,
+        medium => 18,
+        thick => 32,
+      };
+
+  /// 흐리게 할 때의 번짐 정도(가우시안 표준편차, 원본 픽셀).
+  double get blurSigma => switch (this) {
+        thin => 5,
+        medium => 9,
+        thick => 16,
       };
 }
 
@@ -291,6 +315,10 @@ class Annotation {
       case ShapeKind.text:
         final size = textSize;
         return (Offset.zero & size).inflate(tolerance).contains(_local(point - points.first));
+      case ShapeKind.mosaic:
+      case ShapeKind.blur:
+        // 속이 채워진 영역처럼 어디를 눌러도 잡힌다.
+        return bounds.inflate(tolerance).contains(point);
       case ShapeKind.rect:
         final r = bounds;
         if (!r.inflate(reach).contains(point)) return false;
@@ -330,7 +358,8 @@ class Annotation {
 
   double get _headLength => math.max(style.width.pixels * 5, 12);
 
-  void paint(Canvas canvas) {
+  /// 도형을 그린다. 모자이크와 흐리게는 아래 원본 그림이 필요해서 [source]를 받는다.
+  void paint(Canvas canvas, {ui.Image? source}) {
     final stroke = Paint()
       ..color = style.color
       ..style = PaintingStyle.stroke
@@ -367,6 +396,10 @@ class Annotation {
         _paintNumber(canvas);
       case ShapeKind.text:
         _paintText(canvas);
+      case ShapeKind.mosaic:
+        if (source != null) _paintMosaic(canvas, source);
+      case ShapeKind.blur:
+        if (source != null) _paintBlur(canvas, source);
       case ShapeKind.arrow:
         final from = points.first, tip = points.last;
         final length = (tip - from).distance;
@@ -399,6 +432,54 @@ class Annotation {
         path.lineTo(points.last.dx, points.last.dy);
         canvas.drawPath(path, stroke);
     }
+  }
+
+  /// 영역 안의 원본을 [StrokeSize.mosaicBlock] 칸으로 뭉갠다. 원본을 칸 수만큼의 작은 그림으로 줄여(칸마다 평균)
+  /// 그것을 가까운 점으로 다시 키워 그린다. 칸은 원본 픽셀 기준이라 화면 배율과 상관없이 결과와 같다.
+  /// 아래에 이미 그린 도형은 이 영역에서 함께 가려진다.
+  void _paintMosaic(Canvas canvas, ui.Image source) {
+    final image = Offset.zero & Size(source.width.toDouble(), source.height.toDouble());
+    final region = bounds.intersect(image);
+    if (region.width < 1 || region.height < 1) return;
+    final block = style.width.mosaicBlock;
+    final cols = (region.width / block).ceil(), rows = (region.height / block).ceil();
+    // 칸 수만큼 덮는 원본 조각. 이미지 끝을 넘으면 끝까지만 쓴다.
+    final piece = Rect.fromLTWH(
+      region.left,
+      region.top,
+      math.min(cols * block, image.right - region.left),
+      math.min(rows * block, image.bottom - region.top),
+    );
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImageRect(
+      source,
+      piece,
+      Rect.fromLTWH(0, 0, cols.toDouble(), rows.toDouble()),
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    final picture = recorder.endRecording();
+    final tiny = picture.toImageSync(cols, rows);
+    picture.dispose();
+    canvas.save();
+    canvas.clipRect(region);
+    canvas.drawImageRect(tiny, Rect.fromLTWH(0, 0, cols.toDouble(), rows.toDouble()), piece, Paint()..filterQuality = FilterQuality.none);
+    canvas.restore();
+    tiny.dispose();
+  }
+
+  /// 영역 안의 원본을 흐리게 그린다. 가장자리가 번진 색을 끌어오도록 영역보다 조금 넓게 흐린 뒤 영역으로 자른다.
+  void _paintBlur(Canvas canvas, ui.Image source) {
+    final image = Offset.zero & Size(source.width.toDouble(), source.height.toDouble());
+    final region = bounds.intersect(image);
+    if (region.width < 1 || region.height < 1) return;
+    final sigma = style.width.blurSigma;
+    final layer = region.inflate(sigma * 3).intersect(image);
+    canvas.save();
+    canvas.clipRect(region);
+    canvas.saveLayer(layer, Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma, tileMode: TileMode.clamp));
+    canvas.drawImageRect(source, layer, layer, Paint()..filterQuality = FilterQuality.medium);
+    canvas.restore();
+    canvas.restore();
   }
 
   void _paintText(Canvas canvas) {

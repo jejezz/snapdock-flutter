@@ -236,6 +236,24 @@ abstract final class AppIcons {
     IconData(0xe48a, fontFamily: _family),
   );
 
+  /// `gridFour`
+  static const shapeMosaic = AppIconData(
+    IconData(0xe297, fontFamily: _family),
+    IconData(0xe296, fontFamily: _family),
+  );
+
+  /// `drop`
+  static const shapeBlur = AppIconData(
+    IconData(0xe211, fontFamily: _family),
+    IconData(0xe210, fontFamily: _family),
+  );
+
+  /// `filePlus` · 사본으로 추가
+  static const addCopy = AppIconData(
+    IconData(0xe237, fontFamily: _family),
+    IconData(0xe236, fontFamily: _family),
+  );
+
   /// `camera`
   static const camera = AppIconData(
     IconData(0xe10f, fontFamily: _family),

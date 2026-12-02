@@ -643,4 +643,22 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get editorBackground => '배경';
+
+  @override
+  String get editorToolMosaic => '모자이크';
+
+  @override
+  String get editorToolBlur => '흐리게';
+
+  @override
+  String get editorStrength => '강도';
+
+  @override
+  String get editorStrengthLow => '약하게';
+
+  @override
+  String get editorStrengthHigh => '강하게';
+
+  @override
+  String get editorAddCopy => '사본으로 추가';
 }

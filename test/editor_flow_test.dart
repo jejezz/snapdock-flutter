@@ -252,6 +252,43 @@ void main() {
     await tester.pump(CaptureController.deleteDelay);
   });
 
+  testWidgets('Add as copy keeps the original as it was and adds the edited result as a new item', (tester) async {
+    await start(tester, dock: false);
+    unawaited(captures.capture());
+    await settle(tester);
+    final original = captures.items.single;
+
+    await tester.tap(find.byTooltip('오른쪽으로 회전'));
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+    await tester.pump();
+    await tester.tapAt(tester.getCenter(find.byType(EditorCanvas)));
+    await tester.pump();
+
+    await tester.tap(find.text('사본으로 추가'));
+    await settle(tester);
+
+    expect(find.byType(EditorView), findsNothing);
+    expect(captures.items.length, 2);
+    // 원본은 편집 전 그대로다.
+    final kept = captures.items.last;
+    expect(kept.id, original.id);
+    expect(kept.isEdited, isFalse);
+    expect([kept.width, kept.height], [40, 20]);
+    expect(kept.path, original.path);
+    // 새 항목은 맨 앞에 있고 돌린 크기이며 다시 고칠 정보 없이 결과만 가진다.
+    final copy = captures.items.first;
+    expect(copy.id, isNot(original.id));
+    expect([copy.width, copy.height], [20, 40]);
+    expect(copy.isEdited, isFalse);
+    expect(File(copy.path).existsSync(), isTrue);
+    expect(service.copied.length, 1, reason: 'copied to the clipboard like Done does');
+    expect(find.byType(CaptureThumb), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(CaptureController.deleteDelay);
+  });
+
   testWidgets('highlighter and number stickers: keys, size labels, placing and done', (tester) async {
     await start(tester, dock: false);
     unawaited(captures.capture());

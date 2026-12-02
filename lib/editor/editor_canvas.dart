@@ -522,6 +522,12 @@ class _DocumentPainter extends CustomPainter {
       canvas.drawRect(Rect.fromPoints(onScreen(shape.bounds.topLeft), onScreen(shape.bounds.bottomRight)), edge..strokeWidth = 0.75);
       edge.strokeWidth = 1.5;
     }
+    if (shape.kind == ShapeKind.mosaic || shape.kind == ShapeKind.blur) {
+      final path = Path()
+        ..addPolygon([for (final c in [shape.bounds.topLeft, shape.bounds.topRight, shape.bounds.bottomRight, shape.bounds.bottomLeft]) onScreen(c)], true);
+      canvas.drawPath(path, edge..strokeWidth = 1);
+      edge.strokeWidth = 1.5;
+    }
     if (shape.kind == ShapeKind.text) {
       // 글자는 앵커 대신 파란 테두리로 고른 것을 보여 준다. 이미지가 돌아가 있으면 상자도 함께 돈다.
       final path = Path()..addPolygon([for (final p in shape.outline) onScreen(p)], true);

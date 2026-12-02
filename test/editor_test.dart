@@ -236,6 +236,24 @@ void main() {
       expect(controller.items, isEmpty);
     });
 
+    test('adding an image puts a new item in front and leaves the others alone', () async {
+      final (controller, _) = await withOneCapture();
+      final before = controller.items.single;
+      var notified = 0;
+      controller.addListener(() => notified++);
+      final added = controller.addImage(Uint8List.fromList([9, 9, 9]), width: 7, height: 5);
+      expect(controller.items.map((i) => i.id), [added.id, before.id]);
+      expect([added.width, added.height], [7, 5]);
+      expect(File(added.path).readAsBytesSync(), [9, 9, 9]);
+      expect(controller.items.last, same(before));
+      expect(notified, 1);
+      await controller.flush();
+      final restarted = CaptureController(_FakeService([]), storeDir: dir);
+      controllers.add(restarted);
+      await restarted.load();
+      expect(restarted.items.length, 2);
+    });
+
     test('removing an edited item through a stale reference still removes it', () async {
       final (controller, _) = await withOneCapture();
       final stale = controller.items.single;

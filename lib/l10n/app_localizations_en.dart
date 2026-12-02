@@ -656,4 +656,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorBackground => 'Background';
+
+  @override
+  String get editorToolMosaic => 'Pixelate';
+
+  @override
+  String get editorToolBlur => 'Blur';
+
+  @override
+  String get editorStrength => 'Strength';
+
+  @override
+  String get editorStrengthLow => 'Light';
+
+  @override
+  String get editorStrengthHigh => 'Strong';
+
+  @override
+  String get editorAddCopy => 'Add as copy';
 }

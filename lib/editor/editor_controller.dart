@@ -21,7 +21,9 @@ enum EditTool {
   pen(ShapeKind.pen),
   highlighter(ShapeKind.highlighter),
   number(ShapeKind.number),
-  text(ShapeKind.text);
+  text(ShapeKind.text),
+  mosaic(ShapeKind.mosaic),
+  blur(ShapeKind.blur);
 
   const EditTool(this.shape);
   final ShapeKind? shape;
@@ -153,6 +155,9 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   EditTool _tool = EditTool.select;
   ShapeStyle _style;
   ShapeStyle _highlighterStyle;
+
+  /// 모자이크·흐리게의 강도. 펜의 굵기와 섞이지 않게 따로 두고, 저장하지 않는다.
+  ShapeStyle _maskStyle = const ShapeStyle();
   ui.Color? _customColor;
   int? _selected;
   _Drag? _drag;
@@ -225,7 +230,11 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   ShapeStyle get highlighterStyle => _highlighterStyle;
 
   /// [kind]를 그릴 때 쓰는 모양.
-  ShapeStyle styleFor(ShapeKind? kind) => kind == ShapeKind.highlighter ? _highlighterStyle : _style;
+  ShapeStyle styleFor(ShapeKind? kind) => switch (kind) {
+        ShapeKind.highlighter => _highlighterStyle,
+        ShapeKind.mosaic || ShapeKind.blur => _maskStyle,
+        _ => _style,
+      };
 
   /// 다음에 놓을 번호 스티커의 번호: 지금 있는 가장 큰 번호의 다음.
   int get nextNumber => 1 + _document.shapes.fold<int>(0, (top, s) => s.value != null && s.value! > top ? s.value! : top);
@@ -416,9 +425,12 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   void _restyle(ShapeStyle Function(ShapeStyle) change) {
     cancelDrag();
     final shape = selected;
-    if ((shape?.kind ?? _tool.shape) == ShapeKind.highlighter) {
+    final kind = shape?.kind ?? _tool.shape;
+    if (kind == ShapeKind.highlighter) {
       _highlighterStyle = change(_highlighterStyle);
       onHighlighterStyleChanged?.call(_highlighterStyle);
+    } else if (kind == ShapeKind.mosaic || kind == ShapeKind.blur) {
+      _maskStyle = change(_maskStyle);
     } else {
       _style = change(_style);
       onStyleChanged?.call(_style);

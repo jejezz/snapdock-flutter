@@ -19,6 +19,8 @@ const toolShortcuts = {
   EditTool.highlighter: 'H',
   EditTool.number: 'N',
   EditTool.text: 'T',
+  EditTool.mosaic: 'M',
+  EditTool.blur: 'B',
 };
 
 const cropShortcut = 'C';
@@ -73,6 +75,8 @@ class EditorToolBar extends StatelessWidget {
           tool(EditTool.highlighter, l10n.editorToolHighlighter, AppIcons.shapeHighlighter),
           tool(EditTool.number, l10n.editorToolNumber, AppIcons.shapeNumber),
           tool(EditTool.text, l10n.editorToolText, AppIcons.shapeText),
+          tool(EditTool.mosaic, l10n.editorToolMosaic, AppIcons.shapeMosaic),
+          tool(EditTool.blur, l10n.editorToolBlur, AppIcons.shapeBlur),
           divider,
           IconButton(
             tooltip: '${l10n.editorToolCrop} ($cropShortcut)',
@@ -163,27 +167,51 @@ class EditorStyleBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         child: Row(
           children: [
-            for (final (color, name) in colors)
-              _Swatch(color: color, name: name, selected: style.color == color, onTap: () => editor.setColor(color)),
-            if (custom != null && !colors.any((c) => c.$1 == custom))
-              _Swatch(color: custom, name: l10n.colorCustom, selected: style.color == custom, onTap: () => editor.setColor(custom)),
-            IconButton(
-              tooltip: l10n.editorPickColor,
-              visualDensity: VisualDensity.compact,
-              icon: const AppIcon(AppIcons.add),
-              onPressed: () => _pickColor(context),
+            // 모자이크·흐리게는 그림을 가공할 뿐이라 색이 없다.
+            if (kind.hasColor) ...[
+              for (final (color, name) in colors)
+                _Swatch(color: color, name: name, selected: style.color == color, onTap: () => editor.setColor(color)),
+              if (custom != null && !colors.any((c) => c.$1 == custom))
+                _Swatch(color: custom, name: l10n.colorCustom, selected: style.color == custom, onTap: () => editor.setColor(custom)),
+              IconButton(
+                tooltip: l10n.editorPickColor,
+                visualDensity: VisualDensity.compact,
+                icon: const AppIcon(AppIcons.add),
+                onPressed: () => _pickColor(context),
+              ),
+              divider,
+            ],
+            // 번호 스티커와 글자는 굵기가 아니라 크기를, 모자이크·흐리게는 강도를 고른다.
+            Text(
+              !kind.hasColor
+                  ? l10n.editorStrength
+                  : EditorController.sizesByStep(kind)
+                      ? l10n.editorSize
+                      : l10n.editorStrokeWidth,
+              style: labelStyle,
             ),
-            divider,
-            // 번호 스티커는 굵기가 아니라 크기를 고른다.
-            Text(EditorController.sizesByStep(kind) ? l10n.editorSize : l10n.editorStrokeWidth, style: labelStyle),
             const SizedBox(width: AppSpacing.sm),
             SegmentedButton<StrokeSize>(
               showSelectedIcon: false,
               style: compact,
               segments: [
-                ButtonSegment(value: StrokeSize.thin, label: Text(EditorController.sizesByStep(kind) ? l10n.editorSizeSmall : l10n.editorWidthThin)),
+                ButtonSegment(
+                  value: StrokeSize.thin,
+                  label: Text(!kind.hasColor
+                      ? l10n.editorStrengthLow
+                      : EditorController.sizesByStep(kind)
+                          ? l10n.editorSizeSmall
+                          : l10n.editorWidthThin),
+                ),
                 ButtonSegment(value: StrokeSize.medium, label: Text(l10n.editorWidthMedium)),
-                ButtonSegment(value: StrokeSize.thick, label: Text(EditorController.sizesByStep(kind) ? l10n.editorSizeLarge : l10n.editorWidthThick)),
+                ButtonSegment(
+                  value: StrokeSize.thick,
+                  label: Text(!kind.hasColor
+                      ? l10n.editorStrengthHigh
+                      : EditorController.sizesByStep(kind)
+                          ? l10n.editorSizeLarge
+                          : l10n.editorWidthThick),
+                ),
               ],
               selected: {style.width},
               onSelectionChanged: (s) => editor.setStrokeSize(s.single),

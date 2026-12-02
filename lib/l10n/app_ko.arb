@@ -310,5 +310,11 @@
   "editorSizeSmall": "작게",
   "editorSizeLarge": "크게",
   "editorToolText": "텍스트",
-  "editorBackground": "배경"
+  "editorBackground": "배경",
+  "editorToolMosaic": "모자이크",
+  "editorToolBlur": "흐리게",
+  "editorStrength": "강도",
+  "editorStrengthLow": "약하게",
+  "editorStrengthHigh": "강하게",
+  "editorAddCopy": "사본으로 추가"
 }

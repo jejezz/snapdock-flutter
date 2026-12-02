@@ -613,6 +613,28 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// 편집한 결과를 새 항목으로 더하고 닫는다. 원본 항목은 편집 전 그대로 남고, 설정에 따라 클립보드에도 복사한다.
+  Future<void> _addCopy() async {
+    final session = _session;
+    final editor = session?.content;
+    if (session == null || editor is! EditorController || _viewBusy || _transitioning) return;
+    editor.commitText();
+    editor.applyCrop();
+    final png = await editor.renderPng();
+    final size = editor.outputSize;
+    final copy = _captures.addImage(
+      png,
+      width: size.width.round(),
+      height: size.height.round(),
+      shape: _captures.itemById(editor.itemId)?.shape ?? CaptureShape.rect,
+    );
+    final copyToClipboard = widget.captureSettings.copyOnDone;
+    if (copyToClipboard) await _captures.copyPng(png);
+    await _close(apply: false);
+    // 돌아간 화면에 새 썸네일이 생긴 다음에 체크를 띄운다.
+    if (copyToClipboard) WidgetsBinding.instance.addPostFrameCallback((_) => _captures.announceCopied(copy.id));
+  }
+
   /// 화면에서 완전히 내려간 다음 프레임에 이미지를 놓아준다.
   void _disposeLater(ViewerContent content) {
     WidgetsBinding.instance.addPostFrameCallback((_) => content.dispose());
@@ -648,6 +670,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onCancel: () => _close(apply: false),
             onCopy: () async => _captures.copyPng(await editor.renderPng()),
             onSave: () async => await _captures.savePng(await editor.renderPng()) != null,
+            onAddCopy: _addCopy,
           ),
         final Playback playback => PlayerView(
             key: ObjectKey(playback),
