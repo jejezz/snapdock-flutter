@@ -1243,6 +1243,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'열 수 없습니다. 이 PC에서 재생할 수 없는 파일일 수 있습니다.'**
   String get playerOpenFailed;
+
+  /// No description provided for @playerSpeed.
+  ///
+  /// In ko, this message translates to:
+  /// **'재생 속도'**
+  String get playerSpeed;
 }
 
 class _AppLocalizationsDelegate

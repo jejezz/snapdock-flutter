@@ -52,7 +52,7 @@ class FakeVideoPlatform extends VideoPlayerPlatform {
   Future<void> setVolume(int playerId, double volume) async {}
 
   @override
-  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+  Future<void> setPlaybackSpeed(int playerId, double speed) async => calls.add('speed $speed');
 
   @override
   Future<void> seekTo(int playerId, Duration position) async {
@@ -120,7 +120,7 @@ void main() {
     p.play();
     await pumpEventQueue();
     expect(p.playing, isTrue);
-    expect(platform.calls.last, 'play');
+    expect(platform.calls, contains('play'));
     p.toggle();
     await pumpEventQueue();
     expect(p.playing, isFalse);
@@ -128,6 +128,22 @@ void main() {
     p.toggleLoop();
     await pumpEventQueue();
     expect(p.loop, isFalse);
+  });
+
+  test('the speed goes to the player when it plays', () async {
+    final p = await open();
+    expect(p.speed, 1);
+    p.setSpeed(2);
+    await pumpEventQueue();
+    expect(p.speed, 2);
+    p.play();
+    await pumpEventQueue();
+    expect(platform.calls, contains('speed 2.0'));
+    p.pause();
+    p.setSpeed(0.5);
+    await pumpEventQueue();
+    expect(p.speed, 0.5);
+    expect(p.position, Duration.zero, reason: 'the time shown is the recording\'s own');
   });
 
   test('seeking stays on the last picture', () async {

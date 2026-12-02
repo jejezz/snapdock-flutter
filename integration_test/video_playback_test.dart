@@ -75,6 +75,31 @@ void main() {
     await wait(const Duration(milliseconds: 300));
     expect((playback.position - before).abs(), lessThan(const Duration(milliseconds: 40)));
 
+    // 속도: 시작한 뒤 잠시(탐색 직후 재생은 0.4~0.8초 늦게 움직이기 시작한다) 기다렸다가
+    // 두 시각 사이에 영상이 얼마나 갔는지로 잰다.
+    Future<double> rateAt(double speed) async {
+      playback.pause();
+      await playback.seek(Duration.zero);
+      await wait(const Duration(milliseconds: 300));
+      playback.setSpeed(speed);
+      playback.play();
+      await wait(const Duration(milliseconds: 1200));
+      final from = playback.position;
+      await wait(const Duration(milliseconds: 800));
+      final to = playback.position;
+      playback.pause();
+      return (to - from).inMilliseconds / 800;
+    }
+
+    final fast = await rateAt(2);
+    final slow = await rateAt(0.5);
+    final normal = await rateAt(1);
+    debugPrint('measured speed: 2x -> $fast, 0.5x -> $slow, 1x -> $normal');
+    expect(fast, inInclusiveRange(1.6, 2.4));
+    expect(slow, inInclusiveRange(0.35, 0.65), reason: "the position is reported every 0.1 s");
+    expect(normal, inInclusiveRange(0.8, 1.2));
+    playback.setSpeed(1);
+
     // 끝까지 보면 멈추고, 다시 재생하면 처음부터 간다.
     playback.toggleLoop();
     await wait(const Duration(milliseconds: 200));

@@ -133,6 +133,7 @@ class GifPlayback extends Playback {
   int _index = 0;
   bool _playing = false;
   bool _loop = true;
+  double _speed = 1;
   bool _disposed = false;
   Timer? _timer;
 
@@ -163,6 +164,18 @@ class GifPlayback extends Playback {
 
   @override
   bool get loop => _loop;
+
+  @override
+  double get speed => _speed;
+
+  @override
+  void setSpeed(double speed) {
+    if (speed == _speed) return;
+    _speed = speed;
+    // 재생 중이면 지금 장면의 남은 시간을 새 속도로 다시 센다.
+    if (_playing) _schedule();
+    notifyListeners();
+  }
 
   @override
   void play() {
@@ -221,7 +234,7 @@ class GifPlayback extends Playback {
     if (!_playing || _disposed) return;
     // 다음 장면을 미리 풀어 두면 넘어갈 때 기다리지 않는다.
     if (_index + 1 < frameCount) _frames.frame(_index + 1).then((image) => image?.dispose());
-    _timer = Timer(_durations[_index], () async {
+    _timer = Timer(Duration(microseconds: (_durations[_index].inMicroseconds / _speed).round()), () async {
       if (_index == frameCount - 1 && !_loop) {
         _playing = false;
         notifyListeners();

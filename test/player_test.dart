@@ -185,6 +185,55 @@ void main() {
     });
   });
 
+  testWidgets('a faster or slower speed changes how long each frame stays, not the time shown', (tester) async {
+    late GifPlayback playback;
+    await tester.runAsync(() async {
+      playback = (await GifPlayback.open(file(sampleGif([0, 1, 2, 3, 0, 1], [10, 10, 10, 10, 10, 10]))))!;
+      // 프레임을 한 번씩 풀어 두면 이후 넘어가는 것은 시간만으로 정해진다.
+      for (var i = 5; i >= 0; i--) {
+        await playback.seek(Duration(milliseconds: i * 100));
+      }
+    });
+    addTearDown(playback.dispose);
+    expect(playback.speed, 1);
+    expect(playback.duration, const Duration(milliseconds: 600), reason: 'the length stays the length of the recording');
+
+    // 프레임을 넘기는 일에 진짜 비동기가 끼므로 조금씩 흘리며 사이마다 진짜 시간도 흘려 준다.
+    // 그래서 프레임마다 몇 밀리초씩 늦어지는 것을 감안해 경계에서 먼 값으로 확인한다.
+    Future<void> advance(int ms) async {
+      for (var t = 0; t < ms; t += 5) {
+        await tester.pump(const Duration(milliseconds: 5));
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      }
+    }
+
+    Future<int> frameAfter(double speed, int ms) async {
+      playback.pause();
+      await tester.runAsync(() => playback.seek(Duration.zero));
+      playback.setSpeed(speed);
+      playback.play();
+      await advance(ms);
+      playback.pause();
+      return playback.index;
+    }
+
+    expect(await frameAfter(1, 250), 2);
+    expect(await frameAfter(2, 250), inInclusiveRange(4, 5));
+    expect(await frameAfter(0.5, 250), 1);
+    expect(playback.position, const Duration(milliseconds: 100));
+
+    // 재생 중에 바꾸면 바로 새 속도로 간다.
+    await tester.runAsync(() => playback.seek(Duration.zero));
+    playback.setSpeed(1);
+    playback.play();
+    await advance(150);
+    expect(playback.index, 1);
+    playback.setSpeed(2);
+    await advance(140);
+    expect(playback.index, 3, reason: 'at the old speed it would still be on frame 2');
+    playback.pause();
+  });
+
   testWidgets('the screen plays by itself and answers keys, buttons and the slider', (tester) async {
     tester.view.physicalSize = const Size(960, 600);
     tester.view.devicePixelRatio = 1;
@@ -261,6 +310,16 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump();
     expect(playback.playing, isFalse);
+
+    // 재생 속도: 누르면 목록이 열리고, 고르면 바뀐다.
+    expect(find.text('1×'), findsOneWidget);
+    await tester.tap(find.byTooltip('재생 속도'));
+    await tester.pumpAndSettle();
+    expect(find.text('0.5×'), findsOneWidget);
+    await tester.tap(find.widgetWithText(PopupMenuItem<double>, '2×'));
+    await tester.pumpAndSettle();
+    expect(playback.speed, 2);
+    expect(find.text('2×'), findsOneWidget);
 
     await tester.tap(find.text('복사'));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
