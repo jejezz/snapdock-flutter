@@ -17,13 +17,16 @@ enum ShapeKind {
   highlighter,
 
   /// 번호가 적힌 동그라미. 점 하나로 놓는다.
-  number;
+  number,
+
+  /// 글자. 점 하나(왼쪽 위)로 놓고, 크기는 굵기 단계, 배경은 채우기로 고른다.
+  text;
 
   /// 두 끝점으로 다루는가 (화살표, 직선, 형광펜).
   bool get isSegment => this == arrow || this == line || this == highlighter;
 
-  /// 채우기를 고를 수 있는가.
-  bool get fillable => this == rect || this == ellipse;
+  /// 채우기를 고를 수 있는가. 글자에서는 배경 상자다.
+  bool get fillable => this == rect || this == ellipse || this == text;
 }
 
 /// 선 굵기. 값은 원본 이미지의 픽셀이다.
@@ -40,6 +43,13 @@ enum StrokeSize {
         thin => 28,
         medium => 40,
         thick => 60,
+      };
+
+  /// 글자 크기(원본 픽셀).
+  double get fontSize => switch (this) {
+        thin => 20,
+        medium => 32,
+        thick => 52,
       };
 }
 
@@ -80,24 +90,42 @@ class ShapeStyle {
   int get hashCode => Object.hash(color, width, fill);
 }
 
+/// 색 위에 올리는 글자색: 바탕이 밝으면 검정, 어두우면 흰색.
+Color readableOn(Color background) => background.computeLuminance() > 0.55 ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+
 /// 상자 모양의 앵커 8개가 어느 변을 움직이는지 (캡처 오버레이와 같은 순서).
 const boxHandles = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
 
 /// 도형 하나. 좌표는 모두 **원본 이미지**의 픽셀이라서, 회전·반전은 이미지와 도형에 함께 걸린다.
 @immutable
 class Annotation {
-  Annotation({required this.kind, required List<Offset> points, this.style = const ShapeStyle(), this.value})
-      : assert(points.isNotEmpty),
+  Annotation({
+    required this.kind,
+    required List<Offset> points,
+    this.style = const ShapeStyle(),
+    this.value,
+    this.text,
+    this.turns = 0,
+    this.mirrored = false,
+  })  : assert(points.isNotEmpty),
         points = List.unmodifiable(points);
 
   final ShapeKind kind;
 
-  /// 펜은 지나간 점들, 번호 스티커는 가운데 한 점, 나머지는 [시작, 끝] 두 점.
+  /// 펜은 지나간 점들, 번호 스티커는 가운데 한 점, 글자는 왼쪽 위 한 점, 나머지는 [시작, 끝] 두 점.
   final List<Offset> points;
   final ShapeStyle style;
 
   /// 번호 스티커의 번호.
   final int? value;
+
+  /// 글자의 내용.
+  final String? text;
+
+  /// 글자를 놓을 때 이미지가 돌아가 있던 정도. 글자는 그때 화면에서 똑바로 보이게 놓이고, 나중에
+  /// 이미지를 돌리거나 뒤집으면 그만큼 함께 돈다.
+  final int turns;
+  final bool mirrored;
 
   /// 번호 스티커의 지름.
   double get diameter => style.width.badge;
@@ -105,8 +133,87 @@ class Annotation {
   /// 선의 실제 굵기. 형광펜은 같은 굵기 단계라도 네 배로 굵다.
   double get strokeWidth => kind == ShapeKind.highlighter ? style.width.pixels * 4 : style.width.pixels;
 
+  // ---- 글자: 놓을 때의 화면 방향(지역 좌표)과 원본 좌표 사이의 변환 ----
+
+  /// 원본의 벡터를 글자의 지역 좌표(놓을 때의 화면 방향)로 보내는 2×2: x' = a·x + c·y, y' = b·x + d·y.
+  (double a, double b, double c, double d) get _toLocal {
+    final (cos, sin) = switch (turns % 4) {
+      0 => (1.0, 0.0),
+      1 => (0.0, 1.0),
+      2 => (-1.0, 0.0),
+      _ => (0.0, -1.0),
+    };
+    final mirror = mirrored ? -1.0 : 1.0;
+    return (cos * mirror, sin * mirror, -sin, cos);
+  }
+
+  Offset _local(Offset sourceVector) {
+    final (a, b, c, d) = _toLocal;
+    return Offset(a * sourceVector.dx + c * sourceVector.dy, b * sourceVector.dx + d * sourceVector.dy);
+  }
+
+  /// 회전만 하는 변환이라 역은 전치다.
+  Offset _source(Offset local) {
+    final (a, b, c, d) = _toLocal;
+    return Offset(a * local.dx + b * local.dy, c * local.dx + d * local.dy);
+  }
+
+  static final _sizes = <String, Size>{};
+
+  /// 글자 상자의 크기(지역 좌표): 글자와 배경의 안쪽 여백. 같은 것을 자주 재므로 기억해 둔다.
+  Size get textSize {
+    final key = '${style.width.fontSize}|${style.fill != FillStyle.none}|$text';
+    final known = _sizes[key];
+    if (known != null) return known;
+    final painter = _textPainter()..layout();
+    final size = Size(painter.width + 2 * _padX, painter.height + 2 * _padY);
+    painter.dispose();
+    if (_sizes.length > 200) _sizes.clear();
+    return _sizes[key] = size;
+  }
+
+  double get _padX => style.fill == FillStyle.none ? 0 : style.width.fontSize * 0.3;
+  double get _padY => style.fill == FillStyle.none ? 0 : style.width.fontSize * 0.15;
+
+  /// 글자색: 배경을 채우면 그 위에서 읽히는 색, 아니면 고른 색.
+  Color get textColor => style.fill == FillStyle.solid ? readableOn(style.color) : style.color;
+
+  /// 배경 상자의 색. 없으면 null.
+  Color? get boxColor => switch (style.fill) {
+        FillStyle.none => null,
+        FillStyle.translucent => style.color.withValues(alpha: style.color.a * ShapeStyle.translucentAlpha),
+        FillStyle.solid => style.color,
+      };
+
+  /// 화면 글자 크기에 [scale]을 곱한 글자 모양. 입력 칸과 그림이 같은 모양을 쓴다.
+  TextStyle textStyle({double scale = 1}) => TextStyle(
+        color: textColor,
+        fontSize: style.width.fontSize * scale,
+        fontWeight: FontWeight.w700,
+        height: 1.25,
+        fontFamily: AppFonts.family,
+        fontFamilyFallback: AppFonts.fallback,
+      );
+
+  TextPainter _textPainter() => TextPainter(
+        // 빈 글자도 한 줄 높이는 있다.
+        text: TextSpan(text: (text ?? '').isEmpty ? ' ' : text, style: textStyle()),
+        textDirection: TextDirection.ltr,
+      );
+
+  /// 글자 상자의 네 모서리(원본 좌표).
+  List<Offset> get outline {
+    final size = textSize;
+    return [for (final corner in [Offset.zero, Offset(size.width, 0), Offset(size.width, size.height), Offset(0, size.height)]) points.first + _source(corner)];
+  }
+
   Rect get bounds {
     if (kind == ShapeKind.number) return Rect.fromCircle(center: points.first, radius: diameter / 2);
+    if (kind == ShapeKind.text) return Rect.fromPoints(_boundsOf(outline).topLeft, _boundsOf(outline).bottomRight);
+    return _boundsOf(points);
+  }
+
+  static Rect _boundsOf(List<Offset> points) {
     var left = points.first.dx, right = left, top = points.first.dy, bottom = top;
     for (final p in points) {
       left = math.min(left, p.dx);
@@ -120,7 +227,7 @@ class Annotation {
   /// 크기를 바꾸는 앵커의 위치. 화살표·직선은 두 끝, 나머지는 둘러싼 상자의 8곳.
   List<Offset> get handles {
     // 번호 스티커는 크기를 바꾸지 않는다(굵기 단계로 고른다). 선택은 화면의 고리로 보여 준다.
-    if (kind == ShapeKind.number) return const [];
+    if (kind == ShapeKind.number || kind == ShapeKind.text) return const [];
     if (kind.isSegment) return points;
     final r = bounds;
     return [
@@ -132,14 +239,21 @@ class Annotation {
     ];
   }
 
-  Annotation copyWith({List<Offset>? points, ShapeStyle? style}) =>
-      Annotation(kind: kind, points: points ?? this.points, style: style ?? this.style, value: value);
+  Annotation copyWith({List<Offset>? points, ShapeStyle? style, String? text}) => Annotation(
+        kind: kind,
+        points: points ?? this.points,
+        style: style ?? this.style,
+        value: value,
+        text: text ?? this.text,
+        turns: turns,
+        mirrored: mirrored,
+      );
 
   Annotation moved(Offset delta) => copyWith(points: [for (final p in points) p + delta]);
 
   /// 앵커 [handle]을 [to]로 옮긴 모양. [constrain]이면 정사각형·정원, 45° 단위를 지킨다.
   Annotation resized(int handle, Offset to, {bool constrain = false}) {
-    if (kind == ShapeKind.number) return this;
+    if (kind == ShapeKind.number || kind == ShapeKind.text) return this;
     if (kind.isSegment) {
       final other = points[1 - handle];
       final end = constrain ? constrainEnd(kind, other, to) : to;
@@ -174,6 +288,9 @@ class Annotation {
     switch (kind) {
       case ShapeKind.number:
         return (point - points.first).distance <= diameter / 2 + tolerance;
+      case ShapeKind.text:
+        final size = textSize;
+        return (Offset.zero & size).inflate(tolerance).contains(_local(point - points.first));
       case ShapeKind.rect:
         final r = bounds;
         if (!r.inflate(reach).contains(point)) return false;
@@ -248,6 +365,8 @@ class Annotation {
         );
       case ShapeKind.number:
         _paintNumber(canvas);
+      case ShapeKind.text:
+        _paintText(canvas);
       case ShapeKind.arrow:
         final from = points.first, tip = points.last;
         final length = (tip - from).distance;
@@ -282,6 +401,25 @@ class Annotation {
     }
   }
 
+  void _paintText(Canvas canvas) {
+    if ((text ?? '').isEmpty) return;
+    final (a, b, c, d) = _toLocal;
+    canvas.save();
+    canvas.translate(points.first.dx, points.first.dy);
+    // 지역 좌표에서 원본 좌표로: 놓을 때 화면에서 똑바로 보이도록 이미지의 변환을 거꾸로 건다.
+    canvas.transform(Float64List.fromList([a, c, 0, 0, b, d, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]));
+    final size = textSize;
+    final box = boxColor;
+    if (box != null) {
+      canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(style.width.fontSize * 0.2)), Paint()..color = box);
+    }
+    final painter = _textPainter();
+    painter.layout();
+    painter.paint(canvas, Offset(_padX, _padY));
+    painter.dispose();
+    canvas.restore();
+  }
+
   void _paintNumber(Canvas canvas) {
     final center = points.first, radius = diameter / 2;
     canvas.drawCircle(center, radius, Paint()..color = style.color);
@@ -300,7 +438,7 @@ class Annotation {
       text: TextSpan(
         text: text,
         style: TextStyle(
-          color: style.color.computeLuminance() > 0.55 ? const Color(0xFF000000) : const Color(0xFFFFFFFF),
+          color: readableOn(style.color),
           fontSize: diameter * scale,
           fontWeight: FontWeight.w800,
           fontFamily: AppFonts.family,
@@ -320,6 +458,9 @@ class Annotation {
         ],
         ...style.toJson(),
         'value': ?value,
+        'text': ?text,
+        if (turns != 0) 'turns': turns,
+        if (mirrored) 'mirrored': true,
       };
 
   /// 모르는 종류(나중 버전의 도구)면 null.
@@ -332,15 +473,25 @@ class Annotation {
       points: [for (var i = 0; i + 1 < raw.length; i += 2) Offset((raw[i] as num).toDouble(), (raw[i + 1] as num).toDouble())],
       style: ShapeStyle.fromJson(json),
       value: json['value'] as int?,
+      text: json['text'] as String?,
+      turns: json['turns'] as int? ?? 0,
+      mirrored: json['mirrored'] as bool? ?? false,
     );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is Annotation && other.kind == kind && other.style == style && other.value == value && listEquals(other.points, points);
+      other is Annotation &&
+      other.kind == kind &&
+      other.style == style &&
+      other.value == value &&
+      other.text == text &&
+      other.turns == turns &&
+      other.mirrored == mirrored &&
+      listEquals(other.points, points);
 
   @override
-  int get hashCode => Object.hash(kind, style, value, Object.hashAll(points));
+  int get hashCode => Object.hash(kind, style, value, text, turns, mirrored, Object.hashAll(points));
 
   @override
   String toString() => 'Annotation(${kind.name}, $points)';

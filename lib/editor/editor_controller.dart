@@ -20,7 +20,8 @@ enum EditTool {
   line(ShapeKind.line),
   pen(ShapeKind.pen),
   highlighter(ShapeKind.highlighter),
-  number(ShapeKind.number);
+  number(ShapeKind.number),
+  text(ShapeKind.text);
 
   const EditTool(this.shape);
   final ShapeKind? shape;
@@ -51,10 +52,31 @@ class NoTarget extends PointerTarget {
   const NoTarget();
 }
 
+/// 입력 칸에서 쓰고 있는 글자 하나. 새 글자이거나(`index`가 null) 이미 놓은 글자를 고치는 중이다.
+class TextEdit {
+  TextEdit({required this.anchor, required this.style, required this.turns, required this.mirrored, this.index, this.text = ''});
+
+  /// 글자 상자의 왼쪽 위(원본 좌표).
+  final ui.Offset anchor;
+  final ShapeStyle style;
+  final int turns;
+  final bool mirrored;
+
+  /// 고치는 글자의 순번. 새 글자면 null.
+  final int? index;
+
+  /// 지금 입력 칸에 쓰여 있는 글. 칸이 글자를 칠 때마다 알려 준다.
+  String text;
+
+  /// 입력 칸이 그리고 크기를 재는 데 쓰는 지금 모양.
+  Annotation get annotation =>
+      Annotation(kind: ShapeKind.text, points: [anchor], style: style, text: text, turns: turns, mirrored: mirrored);
+}
+
 enum _DragType { create, move, resize }
 
 class _Drag {
-  _Drag(this.type, this.start, {required this.shape, this.index, this.handle = 0, this.under});
+  _Drag(this.type, this.start, {required this.shape, this.index, this.handle = 0, this.under, this.wasSelected = false});
 
   final _DragType type;
   final ui.Offset start;
@@ -68,6 +90,9 @@ class _Drag {
 
   /// 그리기 도구로 누른 자리에 이미 있던 도형. 끌지 않고 떼면 그것을 고른다.
   final int? under;
+
+  /// 누르기 전에 이미 골라 둔 도형을 눌렀는가. 고른 글자를 한 번 더 누르면 고치기가 시작된다.
+  final bool wasSelected;
 
   /// 손이 떨린 정도를 넘어 실제로 끌었는가.
   bool moved = false;
@@ -131,6 +156,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   ui.Color? _customColor;
   int? _selected;
   _Drag? _drag;
+  TextEdit? _text;
 
   /// 자르기 화면에서 고르는 중인 영역(원본 좌표). null이면 자르기 중이 아니다.
   ui.Rect? _crop;
@@ -230,6 +256,74 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   bool get cropping => _crop != null;
   ui.Rect? get cropDraft => _crop;
 
+  /// 입력 칸에서 글자를 쓰는 중이면 그 내용.
+  TextEdit? get textEdit => _text;
+  bool get editingText => _text != null;
+
+  /// 입력 칸이 대신 보여 주는 글자의 순번 (그림에서는 그리지 않는다).
+  int? get hiddenShape => _text?.index;
+
+  /// 도구 막대에서 쓰는 "글자 크기" 단계를 쓰는 도형인가. 번호 스티커와 글자는 굵기가 아니라 크기를 고른다.
+  static bool sizesByStep(ShapeKind? kind) => kind == ShapeKind.number || kind == ShapeKind.text;
+
+  /// 새 글자를 [point]에 놓고 입력을 시작한다. 이미지가 돌아가 있어도 지금 화면에서 똑바로 보인다.
+  void startText(ui.Offset point) {
+    commitText();
+    cancelDrag();
+    final transform = _document.transform;
+    _selected = null;
+    _text = TextEdit(
+      anchor: roundPoint(_clamp(point)),
+      style: styleFor(ShapeKind.text),
+      turns: transform.quarterTurns,
+      mirrored: transform.flipped,
+    );
+    notifyListeners();
+  }
+
+  /// 이미 놓은 글자 [index]를 고친다.
+  void editText(int index) {
+    commitText();
+    if (index >= _document.shapes.length || _document.shapes[index].kind != ShapeKind.text) return;
+    final shape = _document.shapes[index];
+    _selected = index;
+    _text = TextEdit(
+      anchor: shape.points.first,
+      style: shape.style,
+      turns: shape.turns,
+      mirrored: shape.mirrored,
+      index: index,
+      text: shape.text ?? '',
+    );
+    notifyListeners();
+  }
+
+  /// 입력 칸이 쓰여 있는 글을 알려 준다. 칸이 직접 그리므로 화면을 다시 그리지 않는다.
+  void setText(String text) => _text?.text = text;
+
+  /// 쓰던 글자를 문서에 넣는다. 새 글자는 놓고, 고치던 글자는 바꾸며, 비어 있으면 놓지 않고(고치던 것이면 지운다).
+  /// 이미 입력 중이 아니면 아무 일도 없다.
+  void commitText() {
+    final edit = _text;
+    if (edit == null) return;
+    _text = null;
+    final text = edit.text.replaceAll(RegExp(r'\s+$'), '');
+    final index = edit.index;
+    if (index == null) {
+      if (text.isNotEmpty) {
+        _push(_document.copyWith(shapes: [..._document.shapes, edit.annotation.copyWith(text: text)]));
+        _selected = _document.shapes.length - 1;
+      }
+    } else if (index < _document.shapes.length) {
+      if (text.isEmpty) {
+        _selected = null;
+        _push(_document.copyWith(shapes: [..._document.shapes]..removeAt(index)));
+      } else {
+        _replace(index, _document.shapes[index].copyWith(text: text));
+      }
+    }
+    notifyListeners();
+  }
   /// 도형이나 자르기 영역을 끄는 중인가.
   bool get dragging => _drag != null || _cropDrag != null;
 
@@ -240,6 +334,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   }
 
   void startCrop() {
+    commitText();
     if (cropping) return;
     cancelDrag();
     _selected = null;
@@ -266,6 +361,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
 
   /// 결과를 [width]×[height] 픽셀로 만든다 (화면에 보이는 방향 기준).
   void resize(int width, int height) {
+    commitText();
     cancelCrop();
     cancelDrag();
     final turned = _document.transform.quarterTurns.isOdd;
@@ -287,6 +383,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
 
   /// 원본 그대로로 되돌린다. 실행 취소로 다시 가져올 수 있다.
   void revert() {
+    commitText();
     cancelCrop();
     cancelDrag();
     _selected = null;
@@ -295,6 +392,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   }
 
   void setTool(EditTool tool) {
+    commitText();
     cancelCrop();
     cancelDrag();
     _tool = tool;
@@ -340,7 +438,9 @@ class EditorController extends ChangeNotifier implements ViewerContent {
 
   /// Esc 한 번: 끌기 취소 → 자르기 취소 → 선택 해제 → 선택 도구. 할 일이 없으면 false (편집기를 닫을 차례).
   bool escape() {
-    if (dragging) {
+    if (editingText) {
+      commitText();
+    } else if (dragging) {
       cancelDrag();
     } else if (cropping) {
       cancelCrop();
@@ -370,16 +470,18 @@ class EditorController extends ChangeNotifier implements ViewerContent {
       if (handle != null) return HandleTarget(handle);
       if (shape.hits(point, tolerance)) return const MoveTarget();
     }
-    if (_tool == EditTool.number) {
-      // 이미 놓은 번호를 누르면 새로 놓지 않고 그것을 잡는다.
+    if (_tool == EditTool.number || _tool == EditTool.text) {
+      // 이미 놓은 번호·글자를 누르면 새로 놓지 않고 그것을 잡는다 (글자는 누르기만 하면 고친다).
       final index = _hitIndex(point, tolerance);
-      if (index != null && _document.shapes[index].kind == ShapeKind.number) return const MoveTarget();
+      if (index != null && _document.shapes[index].kind == _tool.shape) return const MoveTarget();
     }
     if (_tool != EditTool.select) return const DrawTarget();
     return _hitIndex(point, tolerance) == null ? const NoTarget() : const MoveTarget();
   }
 
   void pointerDown(ui.Offset point, {required double tolerance, required double handleRadius}) {
+    // 다른 곳을 누르면 쓰던 글자를 먼저 놓는다.
+    commitText();
     if (dragging) return;
     final target = targetAt(point, tolerance: tolerance, handleRadius: handleRadius);
     if (cropping) {
@@ -393,11 +495,17 @@ class EditorController extends ChangeNotifier implements ViewerContent {
       case MoveTarget():
         // 이미 고른 도형을 누르면 그것을, 아니면 맨 위의 도형을 새로 골라 옮긴다.
         final current = selected;
-        if (current == null || !current.hits(point, tolerance)) _selected = _hitIndex(point, tolerance);
-        _drag = _Drag(_DragType.move, point, shape: selected!, index: _selected);
+        final wasSelected = current != null && current.hits(point, tolerance);
+        if (!wasSelected) _selected = _hitIndex(point, tolerance);
+        _drag = _Drag(_DragType.move, point, shape: selected!, index: _selected, wasSelected: wasSelected);
       case DrawTarget():
         final start = roundPoint(_clamp(point));
         final kind = _tool.shape!;
+        if (kind == ShapeKind.text) {
+          // 글자는 끌어서 그리지 않고, 누른 자리에 입력 칸을 연다.
+          startText(point);
+          return;
+        }
         final under = _hitIndex(point, tolerance);
         _selected = null;
         _drag = _Drag(
@@ -500,6 +608,15 @@ class EditorController extends ChangeNotifier implements ViewerContent {
     _dragged = null;
     // 번호 스티커는 끌지 않고 눌러도 놓인다.
     final places = drag.type == _DragType.create && shape.kind == ShapeKind.number;
+    // 글자를 움직이지 않고 누르면 고치기가 시작된다 (고른 글자를 한 번 더 누를 때, 글자 도구로 누를 때).
+    final edits = drag.type == _DragType.move &&
+        !drag.moved &&
+        shape.kind == ShapeKind.text &&
+        (drag.wasSelected || _tool == EditTool.text);
+    if (edits) {
+      editText(drag.index!);
+      return;
+    }
     if (!drag.moved && !places) {
       if (drag.type == _DragType.create) _selected = drag.under;
     } else if (drag.type == _DragType.create) {
@@ -527,6 +644,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   }
 
   void undo() {
+    commitText();
     cancelDrag();
     // 자르는 중의 실행 취소는 자르기를 그만두는 것이다.
     if (cropping) return cancelCrop();
@@ -538,6 +656,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   }
 
   void redo() {
+    commitText();
     cancelDrag();
     cancelCrop();
     if (!canRedo) return;
@@ -579,6 +698,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   void _replace(int index, Annotation shape) => _push(_document.copyWith(shapes: [..._document.shapes]..[index] = shape));
 
   void _transform(ImageTransform Function(ImageTransform) change) {
+    commitText();
     cancelDrag();
     _push(_document.copyWith(transform: change(_document.transform)));
     notifyListeners();
@@ -599,6 +719,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
   /// 지금 문서를 항목에 반영하고 바뀐 항목을 돌려준다. 그사이 항목이 지워졌으면 null.
   @override
   Future<CaptureItem?> commit(CaptureController captures) async {
+    commitText();
     if (!dirty) return captures.itemById(itemId);
     final document = _document;
     final size = outputSize;

@@ -637,4 +637,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get editorSizeLarge => '크게';
+
+  @override
+  String get editorToolText => '텍스트';
+
+  @override
+  String get editorBackground => '배경';
 }

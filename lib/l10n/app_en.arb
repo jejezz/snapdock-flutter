@@ -283,5 +283,7 @@
   "editorToolNumber": "Number",
   "editorSize": "Size",
   "editorSizeSmall": "Small",
-  "editorSizeLarge": "Large"
+  "editorSizeLarge": "Large",
+  "editorToolText": "Text",
+  "editorBackground": "Background"
 }

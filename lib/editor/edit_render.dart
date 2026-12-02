@@ -9,6 +9,7 @@ void paintDocument(
   ui.Image source,
   EditDocument document, {
   ui.FilterQuality filterQuality = ui.FilterQuality.none,
+  Set<int> hidden = const {},
 }) {
   final size = ui.Size(source.width.toDouble(), source.height.toDouble());
   final crop = document.cropRect(size);
@@ -17,8 +18,9 @@ void paintDocument(
   canvas.drawImageRect(source, crop, crop, ui.Paint()..filterQuality = filterQuality);
   // 도형은 원본 좌표라서 이미지와 같은 변형 안에서 그린다. 잘라 낸 곳으로 삐져나온 부분은 그리지 않는다.
   canvas.clipRect(crop);
-  for (final shape in document.shapes) {
-    shape.paint(canvas);
+  for (var i = 0; i < document.shapes.length; i++) {
+    // 입력 칸에서 고치는 글자는 칸이 대신 보여 주므로 그리지 않는다.
+    if (!hidden.contains(i)) document.shapes[i].paint(canvas);
   }
   canvas.restore();
 }
