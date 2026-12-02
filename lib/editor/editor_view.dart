@@ -21,6 +21,7 @@ class EditorView extends StatefulWidget {
     required this.onCancel,
     required this.onCopy,
     required this.onSave,
+    this.onAddCopy,
   });
 
   final EditorController editor;
@@ -36,6 +37,9 @@ class EditorView extends StatefulWidget {
 
   /// 지금 보이는 결과를 저장 폴더에 쓴다. 실패하면 false.
   final Future<bool> Function() onSave;
+
+  /// 결과를 새 항목으로 더하고 닫는다. 원본 항목은 편집 전 그대로 남는다. 없으면 단추를 두지 않는다.
+  final Future<void> Function()? onAddCopy;
 
   @override
   State<EditorView> createState() => _EditorViewState();
@@ -83,6 +87,8 @@ class _EditorViewState extends State<EditorView> {
     'H': LogicalKeyboardKey.keyH,
     'N': LogicalKeyboardKey.keyN,
     'T': LogicalKeyboardKey.keyT,
+    'M': LogicalKeyboardKey.keyM,
+    'B': LogicalKeyboardKey.keyB,
   };
 
   // 자르는 중에 내보내면 지금 고른 영역으로 자른 것을 내보낸다.
@@ -90,6 +96,12 @@ class _EditorViewState extends State<EditorView> {
     editor.commitText();
     editor.applyCrop();
     await widget.onDone();
+  }
+
+  Future<void> _addCopy() async {
+    editor.commitText();
+    editor.applyCrop();
+    await widget.onAddCopy!();
   }
 
   /// Enter: 자르는 중이면 자르기 적용, 아니면 완료.
@@ -234,6 +246,10 @@ class _EditorViewState extends State<EditorView> {
                   const SizedBox(width: AppSpacing.sm),
                   OutlinedButton.icon(onPressed: _save, icon: const AppIcon(AppIcons.save), label: Text(l10n.thumbSave)),
                   const SizedBox(width: AppSpacing.sm),
+                  if (widget.onAddCopy != null) ...[
+                    OutlinedButton.icon(onPressed: _addCopy, icon: const AppIcon(AppIcons.addCopy), label: Text(l10n.editorAddCopy)),
+                    const SizedBox(width: AppSpacing.sm),
+                  ],
                   FilledButton(onPressed: _done, child: Text(l10n.editorDone)),
                   const SizedBox(width: AppSpacing.md),
                 ],

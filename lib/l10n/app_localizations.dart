@@ -1291,6 +1291,42 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'배경'**
   String get editorBackground;
+
+  /// No description provided for @editorToolMosaic.
+  ///
+  /// In ko, this message translates to:
+  /// **'모자이크'**
+  String get editorToolMosaic;
+
+  /// No description provided for @editorToolBlur.
+  ///
+  /// In ko, this message translates to:
+  /// **'흐리게'**
+  String get editorToolBlur;
+
+  /// No description provided for @editorStrength.
+  ///
+  /// In ko, this message translates to:
+  /// **'강도'**
+  String get editorStrength;
+
+  /// No description provided for @editorStrengthLow.
+  ///
+  /// In ko, this message translates to:
+  /// **'약하게'**
+  String get editorStrengthLow;
+
+  /// No description provided for @editorStrengthHigh.
+  ///
+  /// In ko, this message translates to:
+  /// **'강하게'**
+  String get editorStrengthHigh;
+
+  /// No description provided for @editorAddCopy.
+  ///
+  /// In ko, this message translates to:
+  /// **'사본으로 추가'**
+  String get editorAddCopy;
 }
 
 class _AppLocalizationsDelegate

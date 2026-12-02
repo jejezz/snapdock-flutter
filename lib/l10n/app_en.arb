@@ -285,5 +285,11 @@
   "editorSizeSmall": "Small",
   "editorSizeLarge": "Large",
   "editorToolText": "Text",
-  "editorBackground": "Background"
+  "editorBackground": "Background",
+  "editorToolMosaic": "Pixelate",
+  "editorToolBlur": "Blur",
+  "editorStrength": "Strength",
+  "editorStrengthLow": "Light",
+  "editorStrengthHigh": "Strong",
+  "editorAddCopy": "Add as copy"
 }

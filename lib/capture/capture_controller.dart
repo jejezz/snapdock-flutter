@@ -168,6 +168,13 @@ class CaptureController extends ChangeNotifier {
     return item;
   }
 
+  /// 메모리의 PNG를 새 항목으로 맨 앞에 넣는다 (편집 결과를 사본으로 남길 때). 원본 항목은 건드리지 않는다.
+  CaptureItem addImage(Uint8List png, {required int width, required int height, CaptureShape shape = CaptureShape.rect}) {
+    final item = _add(CaptureResult(action: CaptureAction.copy, shape: shape, png: png, width: width, height: height));
+    notifyListeners();
+    return item;
+  }
+
   CaptureItem? itemById(int id) => _items.where((i) => i.id == id).firstOrNull;
 
   void requestOpen(CaptureItem item) => onOpenRequested?.call(item);

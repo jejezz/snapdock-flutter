@@ -20,7 +20,7 @@ void paintDocument(
   canvas.clipRect(crop);
   for (var i = 0; i < document.shapes.length; i++) {
     // 입력 칸에서 고치는 글자는 칸이 대신 보여 주므로 그리지 않는다.
-    if (!hidden.contains(i)) document.shapes[i].paint(canvas);
+    if (!hidden.contains(i)) document.shapes[i].paint(canvas, source: source);
   }
   canvas.restore();
 }
