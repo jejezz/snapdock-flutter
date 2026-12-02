@@ -85,9 +85,9 @@ abstract final class AppSpacing {
 }
 
 abstract final class AppFonts {
-  static const family = 'SeoulNamsan';
+  static const family = 'GowunDodum';
 
-  /// SeoulNamsan에 없는 글자를 OS 한글 글꼴로 넘긴다 (fonts.md §2).
+  /// GowunDodum에 없는 글자를 OS 한글 글꼴로 넘긴다 (fonts.md §2).
   static const fallback = [
     'Apple SD Gothic Neo',
     'Malgun Gothic',
