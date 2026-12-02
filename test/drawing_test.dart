@@ -98,7 +98,8 @@ void main() {
   group('export', () {
     test('every kind of shape leaves its mark', () async {
       final source = await _blank();
-      for (final kind in ShapeKind.values) {
+      // 번호 스티커는 점 하나로 놓아서 따로 시험한다 (marker_test.dart).
+      for (final kind in ShapeKind.values.where((k) => k != ShapeKind.number)) {
         final shape = _shape(kind, const [ui.Offset(10, 30), ui.Offset(90, 30)], _redStyle);
         final box = kind.fillable ? _shape(kind, const [ui.Offset(10, 10), ui.Offset(90, 50)], _redStyle) : shape;
         final pixel = await _reader(await renderPng(source, EditDocument(shapes: [box])));

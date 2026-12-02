@@ -62,6 +62,8 @@ class _EditorViewState extends State<EditorView> {
     'A': LogicalKeyboardKey.keyA,
     'L': LogicalKeyboardKey.keyL,
     'P': LogicalKeyboardKey.keyP,
+    'H': LogicalKeyboardKey.keyH,
+    'N': LogicalKeyboardKey.keyN,
   };
 
   // 자르는 중에 내보내면 지금 고른 영역으로 자른 것을 내보낸다.

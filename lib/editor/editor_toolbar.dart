@@ -16,6 +16,8 @@ const toolShortcuts = {
   EditTool.arrow: 'A',
   EditTool.line: 'L',
   EditTool.pen: 'P',
+  EditTool.highlighter: 'H',
+  EditTool.number: 'N',
 };
 
 const cropShortcut = 'C';
@@ -66,6 +68,8 @@ class EditorToolBar extends StatelessWidget {
           tool(EditTool.arrow, l10n.editorToolArrow, AppIcons.shapeArrow),
           tool(EditTool.line, l10n.editorToolLine, AppIcons.shapeLine),
           tool(EditTool.pen, l10n.editorToolPen, AppIcons.shapePen),
+          tool(EditTool.highlighter, l10n.editorToolHighlighter, AppIcons.shapeHighlighter),
+          tool(EditTool.number, l10n.editorToolNumber, AppIcons.shapeNumber),
           divider,
           IconButton(
             tooltip: '${l10n.editorToolCrop} ($cropShortcut)',
@@ -159,15 +163,16 @@ class EditorStyleBar extends StatelessWidget {
               onPressed: () => _pickColor(context),
             ),
             divider,
-            Text(l10n.editorStrokeWidth, style: labelStyle),
+            // 번호 스티커는 굵기가 아니라 크기를 고른다.
+            Text(kind == ShapeKind.number ? l10n.editorSize : l10n.editorStrokeWidth, style: labelStyle),
             const SizedBox(width: AppSpacing.sm),
             SegmentedButton<StrokeSize>(
               showSelectedIcon: false,
               style: compact,
               segments: [
-                ButtonSegment(value: StrokeSize.thin, label: Text(l10n.editorWidthThin)),
+                ButtonSegment(value: StrokeSize.thin, label: Text(kind == ShapeKind.number ? l10n.editorSizeSmall : l10n.editorWidthThin)),
                 ButtonSegment(value: StrokeSize.medium, label: Text(l10n.editorWidthMedium)),
-                ButtonSegment(value: StrokeSize.thick, label: Text(l10n.editorWidthThick)),
+                ButtonSegment(value: StrokeSize.thick, label: Text(kind == ShapeKind.number ? l10n.editorSizeLarge : l10n.editorWidthThick)),
               ],
               selected: {style.width},
               onSelectionChanged: (s) => editor.setStrokeSize(s.single),

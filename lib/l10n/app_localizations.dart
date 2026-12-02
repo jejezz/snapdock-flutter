@@ -1249,6 +1249,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'재생 속도'**
   String get playerSpeed;
+
+  /// No description provided for @editorToolHighlighter.
+  ///
+  /// In ko, this message translates to:
+  /// **'형광펜'**
+  String get editorToolHighlighter;
+
+  /// No description provided for @editorToolNumber.
+  ///
+  /// In ko, this message translates to:
+  /// **'번호'**
+  String get editorToolNumber;
+
+  /// No description provided for @editorSize.
+  ///
+  /// In ko, this message translates to:
+  /// **'크기'**
+  String get editorSize;
+
+  /// No description provided for @editorSizeSmall.
+  ///
+  /// In ko, this message translates to:
+  /// **'작게'**
+  String get editorSizeSmall;
+
+  /// No description provided for @editorSizeLarge.
+  ///
+  /// In ko, this message translates to:
+  /// **'크게'**
+  String get editorSizeLarge;
 }
 
 class _AppLocalizationsDelegate

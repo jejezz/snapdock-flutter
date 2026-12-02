@@ -252,6 +252,44 @@ void main() {
     await tester.pump(CaptureController.deleteDelay);
   });
 
+  testWidgets('highlighter and number stickers: keys, size labels, placing and done', (tester) async {
+    await start(tester, dock: false);
+    unawaited(captures.capture());
+    await settle(tester);
+    final center = tester.getCenter(find.byType(EditorCanvas));
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
+    await tester.pump();
+    expect(find.text('굵기'), findsOneWidget);
+    expect(find.text('채우기'), findsNothing, reason: 'a highlighter has no fill');
+    await tester.dragFrom(center - const Offset(15, 0), const Offset(30, 0), kind: PointerDeviceKind.mouse);
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyN);
+    await tester.pump();
+    expect(find.text('크기'), findsOneWidget);
+    expect(find.text('작게'), findsOneWidget);
+    expect(find.text('굵게'), findsNothing);
+    await tester.tapAt(center + const Offset(-60, 30));
+    await tester.pump();
+    await tester.tapAt(center + const Offset(60, 30));
+    await tester.pump();
+    expect(find.byTooltip('번호 (N)'), findsOneWidget);
+    expect(find.byTooltip('형광펜 (H)'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await settle(tester);
+
+    final shapes = captures.items.single.edit!.shapes;
+    expect(shapes.map((s) => s.kind), [ShapeKind.highlighter, ShapeKind.number, ShapeKind.number]);
+    expect(shapes.where((s) => s.kind == ShapeKind.number).map((s) => s.value), [1, 2]);
+    expect(shapes.first.style.color, ShapeStyle.highlighter.color);
+    expect(settings.highlighterStyle, ShapeStyle.highlighter);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(CaptureController.deleteDelay);
+  });
+
   testWidgets('crop with the mouse, Enter applies, then resize and done', (tester) async {
     await start(tester, dock: false);
     unawaited(captures.capture());

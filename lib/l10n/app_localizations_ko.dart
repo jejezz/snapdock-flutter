@@ -622,4 +622,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get playerSpeed => '재생 속도';
+
+  @override
+  String get editorToolHighlighter => '형광펜';
+
+  @override
+  String get editorToolNumber => '번호';
+
+  @override
+  String get editorSize => '크기';
+
+  @override
+  String get editorSizeSmall => '작게';
+
+  @override
+  String get editorSizeLarge => '크게';
 }

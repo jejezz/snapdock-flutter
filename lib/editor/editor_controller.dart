@@ -18,7 +18,9 @@ enum EditTool {
   ellipse(ShapeKind.ellipse),
   arrow(ShapeKind.arrow),
   line(ShapeKind.line),
-  pen(ShapeKind.pen);
+  pen(ShapeKind.pen),
+  highlighter(ShapeKind.highlighter),
+  number(ShapeKind.number);
 
   const EditTool(this.shape);
   final ShapeKind? shape;
@@ -69,6 +71,9 @@ class _Drag {
 
   /// 손이 떨린 정도를 넘어 실제로 끌었는가.
   bool moved = false;
+
+  /// 끄는 동안 화면에 보여 줄 모양이 있는가. 번호 스티커는 누르는 순간부터 보인다.
+  bool get showsDraft => moved || (type == _DragType.create && shape.kind == ShapeKind.number);
 }
 
 class _CropDrag {
@@ -92,7 +97,9 @@ class EditorController extends ChangeNotifier implements ViewerContent {
     EditDocument document = const EditDocument(),
     this._style = const ShapeStyle(),
     this._customColor,
+    this._highlighterStyle = ShapeStyle.highlighter,
     this.onStyleChanged,
+    this.onHighlighterStyleChanged,
     this.onCustomColorChanged,
   })  : initial = document,
         _document = document;
@@ -111,6 +118,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
 
   /// 색·굵기·채우기를 바꿀 때마다 알린다 (다음에도 같은 모양으로 시작하려고).
   final ValueChanged<ShapeStyle>? onStyleChanged;
+  final ValueChanged<ShapeStyle>? onHighlighterStyleChanged;
   final ValueChanged<ui.Color>? onCustomColorChanged;
 
   EditDocument _document;
@@ -119,6 +127,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
 
   EditTool _tool = EditTool.select;
   ShapeStyle _style;
+  ShapeStyle _highlighterStyle;
   ui.Color? _customColor;
   int? _selected;
   _Drag? _drag;
@@ -132,7 +141,9 @@ class EditorController extends ChangeNotifier implements ViewerContent {
     CaptureItem item, {
     ShapeStyle style = const ShapeStyle(),
     ui.Color? customColor,
+    ShapeStyle highlighterStyle = ShapeStyle.highlighter,
     ValueChanged<ShapeStyle>? onStyleChanged,
+    ValueChanged<ShapeStyle>? onHighlighterStyleChanged,
     ValueChanged<ui.Color>? onCustomColorChanged,
   }) async {
     if (item.kind != CaptureKind.image) return null;
@@ -147,7 +158,9 @@ class EditorController extends ChangeNotifier implements ViewerContent {
         document: item.edit ?? const EditDocument(),
         style: style,
         customColor: customColor,
+        highlighterStyle: highlighterStyle,
         onStyleChanged: onStyleChanged,
+        onHighlighterStyleChanged: onHighlighterStyleChanged,
         onCustomColorChanged: onCustomColorChanged,
       );
     } catch (e) {
@@ -164,7 +177,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
     // 자르는 동안은 전체를 보여 주어야 영역을 다시 넓힐 수 있다.
     if (_crop != null) return _document.uncropped();
     final drag = _drag;
-    if (drag == null || !drag.moved) return _document;
+    if (drag == null || !drag.showsDraft) return _document;
     final shapes = [..._document.shapes];
     final shape = _dragged ?? drag.shape;
     final index = drag.index;
@@ -181,8 +194,15 @@ class EditorController extends ChangeNotifier implements ViewerContent {
 
   EditTool get tool => _tool;
 
-  /// 앞으로 그릴 도형의 색·굵기·채우기.
+  /// 앞으로 그릴 도형의 색·굵기·채우기 (형광펜은 따로 [highlighterStyle]).
   ShapeStyle get style => _style;
+  ShapeStyle get highlighterStyle => _highlighterStyle;
+
+  /// [kind]를 그릴 때 쓰는 모양.
+  ShapeStyle styleFor(ShapeKind? kind) => kind == ShapeKind.highlighter ? _highlighterStyle : _style;
+
+  /// 다음에 놓을 번호 스티커의 번호: 지금 있는 가장 큰 번호의 다음.
+  int get nextNumber => 1 + _document.shapes.fold<int>(0, (top, s) => s.value != null && s.value! > top ? s.value! : top);
   ui.Color? get customColor => _customColor;
 
   int? get selectedIndex => _selected;
@@ -197,7 +217,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
 
   /// 속성 막대가 보여 줄 대상: 고른 도형이 있으면 그것, 아니면 그리기 도구. 둘 다 없거나 자르는 중이면 null.
   ShapeKind? get activeKind => cropping ? null : selected?.kind ?? _tool.shape;
-  ShapeStyle get activeStyle => selected?.style ?? _style;
+  ShapeStyle get activeStyle => selected?.style ?? styleFor(_tool.shape);
 
   ui.Size get sourceSize => ui.Size(source.width.toDouble(), source.height.toDouble());
 
@@ -294,12 +314,17 @@ class EditorController extends ChangeNotifier implements ViewerContent {
     setColor(color);
   }
 
-  /// 앞으로 그릴 모양을 바꾸고, 고른 도형이 있으면 그것도 바꾼다.
+  /// 앞으로 그릴 모양을 바꾸고, 고른 도형이 있으면 그것도 바꾼다. 형광펜은 따로 기억한다.
   void _restyle(ShapeStyle Function(ShapeStyle) change) {
     cancelDrag();
-    _style = change(_style);
-    onStyleChanged?.call(_style);
     final shape = selected;
+    if ((shape?.kind ?? _tool.shape) == ShapeKind.highlighter) {
+      _highlighterStyle = change(_highlighterStyle);
+      onHighlighterStyleChanged?.call(_highlighterStyle);
+    } else {
+      _style = change(_style);
+      onStyleChanged?.call(_style);
+    }
     if (shape != null) _replace(_selected!, shape.copyWith(style: change(shape.style)));
     notifyListeners();
   }
@@ -345,6 +370,11 @@ class EditorController extends ChangeNotifier implements ViewerContent {
       if (handle != null) return HandleTarget(handle);
       if (shape.hits(point, tolerance)) return const MoveTarget();
     }
+    if (_tool == EditTool.number) {
+      // 이미 놓은 번호를 누르면 새로 놓지 않고 그것을 잡는다.
+      final index = _hitIndex(point, tolerance);
+      if (index != null && _document.shapes[index].kind == ShapeKind.number) return const MoveTarget();
+    }
     if (_tool != EditTool.select) return const DrawTarget();
     return _hitIndex(point, tolerance) == null ? const NoTarget() : const MoveTarget();
   }
@@ -373,7 +403,12 @@ class EditorController extends ChangeNotifier implements ViewerContent {
         _drag = _Drag(
           _DragType.create,
           start,
-          shape: Annotation(kind: kind, points: kind == ShapeKind.pen ? [start] : [start, start], style: _style),
+          shape: Annotation(
+            kind: kind,
+            points: kind == ShapeKind.pen || kind == ShapeKind.number ? [start] : [start, start],
+            style: styleFor(kind),
+            value: kind == ShapeKind.number ? nextNumber : null,
+          ),
           under: under,
         );
       case NoTarget():
@@ -393,7 +428,10 @@ class EditorController extends ChangeNotifier implements ViewerContent {
     switch (drag.type) {
       case _DragType.create:
         final end = roundPoint(_clamp(point));
-        if (drag.shape.kind == ShapeKind.pen) {
+        if (drag.shape.kind == ShapeKind.number) {
+          // 누른 채 끌면 놓을 자리를 고른다.
+          _dragged = drag.shape.copyWith(points: [end]);
+        } else if (drag.shape.kind == ShapeKind.pen) {
           if (end != drag.shape.points.last) drag.shape = drag.shape.copyWith(points: [...drag.shape.points, end]);
           _dragged = drag.shape;
         } else {
@@ -460,7 +498,9 @@ class EditorController extends ChangeNotifier implements ViewerContent {
     final shape = _dragged ?? drag.shape;
     _drag = null;
     _dragged = null;
-    if (!drag.moved) {
+    // 번호 스티커는 끌지 않고 눌러도 놓인다.
+    final places = drag.type == _DragType.create && shape.kind == ShapeKind.number;
+    if (!drag.moved && !places) {
       if (drag.type == _DragType.create) _selected = drag.under;
     } else if (drag.type == _DragType.create) {
       _push(_document.copyWith(shapes: [..._document.shapes, shape]));
