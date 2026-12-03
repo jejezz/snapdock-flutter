@@ -58,7 +58,10 @@ class TrayController with TrayListener, WindowListener {
       windowManager.addListener(this);
       await windowManager.setPreventClose(true);
       if (Platform.isWindows) {
-        await trayManager.setIcon('assets/icon/tray_icon.ico');
+        // macOS 템플릿과 같은 뷰파인더 모양. Windows는 색을 입혀 주지 않으므로 작업 표시줄 밝기에 맞는 쪽을 고른다.
+        await trayManager.setIcon(
+          await _windowsTaskbarIsLight() ? 'assets/icon/tray_icon_light.ico' : 'assets/icon/tray_icon.ico',
+        );
       } else {
         // 단색 템플릿 이미지: 메뉴바의 라이트/다크에 맞춰 macOS가 색을 입힌다.
         await trayManager.setIcon('assets/icon/tray_icon_mac.png', isTemplate: true);
@@ -72,6 +75,21 @@ class TrayController with TrayListener, WindowListener {
       return;
     }
     if (_active) await trayManager.setToolTip(labels.tooltip);
+  }
+
+  /// 작업 표시줄(시스템) 테마가 밝은가. 앱 테마(AppsUseLightTheme)와 따로 정해지는 값이다. 읽지 못하면 어두운 쪽(Windows 기본).
+  static Future<bool> _windowsTaskbarIsLight() async {
+    try {
+      final r = await Process.run('reg', [
+        'query',
+        r'HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize',
+        '/v',
+        'SystemUsesLightTheme',
+      ]);
+      return RegExp(r'SystemUsesLightTheme\s+REG_DWORD\s+0x0*1\b').hasMatch(r.stdout as String);
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> hideWindow() async {
