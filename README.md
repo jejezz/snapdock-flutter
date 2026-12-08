@@ -73,7 +73,7 @@ flutter run -d macos     # or: flutter run -d windows
 - Windows: Visual Studio 2022 with the "Desktop development with C++" workload (the Windows SDK provides GDI+ and Media Foundation). Windows 10 version 2004 or later.
 - Project notes live in [CLAUDE.md](CLAUDE.md); the Windows native layer and the channel contract are described in [docs/WINDOWS.md](docs/WINDOWS.md).
 
-Releasing: `scripts/bump-version.sh patch`, merge, then tag `vX.Y.Z` — CI builds and publishes every platform. Rules: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
+Releasing: `scripts/bump-version.sh patch`, merge, then tag `vX.Y.Z`, run `scripts/package.sh --upload vX.Y.Z` on each supported OS (Git Bash on Windows) to fill the draft release, and publish it with `gh release edit vX.Y.Z --draft=false`. Rules: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
 
 ## Credits
 

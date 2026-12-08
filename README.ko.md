@@ -73,7 +73,7 @@ flutter run -d macos     # 또는: flutter run -d windows
 - Windows: Visual Studio 2022의 "C++를 사용한 데스크톱 개발" 워크로드(Windows SDK에 GDI+와 Media Foundation이 들어 있습니다). Windows 10 버전 2004 이상.
 - 프로젝트 메모는 [CLAUDE.md](CLAUDE.md), Windows 네이티브 구현과 채널 규격은 [docs/WINDOWS.md](docs/WINDOWS.md)에 있습니다.
 
-릴리스: `scripts/bump-version.sh patch` → 병합 → `vX.Y.Z` 태그. CI가 모든 플랫폼을 빌드해서 올립니다. 규칙: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
+릴리스: `scripts/bump-version.sh patch` → 병합 → `vX.Y.Z` 태그 → 지원하는 OS마다 `scripts/package.sh --upload vX.Y.Z`(Windows는 Git Bash)로 초안 릴리스에 올리고 `gh release edit vX.Y.Z --draft=false`로 게시합니다. 규칙: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
 
 ## 크레딧
 
