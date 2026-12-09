@@ -7,8 +7,8 @@ macOS에서 만든 Snapdock을 Windows로 가져오는 작업의 인수인계 �
 - Flutter 쪽(`lib/`)은 대부분 플랫폼과 무관하고 Windows에서도 그대로 돈다: 독, 설정 창, 캡처 목록 보관, 끌어다 놓기(`flutter_drag_out`은 Windows OLE `DoDragDrop` 지원, beta), 전역 단축키(`hotkey_manager`), 폴더 선택(`file_selector`).
 - **네이티브 캡처를 구현했고 Windows에서 직접 확인했다**(화면 전체, 앱 창, 원형 스크린샷, 영상·GIF 녹화, 끌어다 놓기, 독·알약 모드, 한글·공백 경로, 클립보드 붙여넣기). 아직 확인하지 않은 것: 멀티 모니터와 배율. `windows/runner/`의 `capture_channel.cpp`(채널·클립보드·저장), `capture_overlay.cpp`(얼린 화면 위 영역/창/원형 선택, 툴바, 스크린샷), `screen_recorder.cpp`(GDI 영역 녹화 → Media Foundation H.264 MP4 또는 직접 만든 GIF 인코더, 카운트다운 알약), `capture_common.cpp`(설정·PNG·경로). `flutter build windows --debug`가 통과한다. 우리 창(독·알약)은 `SetWindowDisplayAffinity(WDA_EXCLUDEFROMCAPTURE)`로 캡처에서 뺀다(Windows 10 2004 이상).
 - 구현 방식은 아래 표의 "후보"와 조금 다르다: 얼리기·녹화는 DXGI/Graphics.Capture 대신 GDI `BitBlt`, 창 한 장 캡처는 `PrintWindow(PW_RENDERFULLCONTENT)`, 창 녹화는 창 위치를 따라가며 그 영역을 뜬다(다른 창이 위에 겹치면 같이 찍힌다). GIF는 15fps→10fps 변환 대신 처음부터 10fps, 가로 720px 이하, 고정 252색 팔레트+순서 디더링으로 쓴다.
-- Windows 릴리스 파이프라인(Inno Setup 설치 파일)은 이미 동작한다. `v0.1.0-rc.2`에서 `build-windows`가 성공했다(그때는 CI, 지금은 `scripts/package.sh`로 로컬에서 만든다).
-- 앱은 macOS와 Windows만 지원한다. Linux 폴더는 없고 `scripts/package.sh`의 `PLATFORMS`에서도 뺐다.
+- Windows 릴리스 파이프라인(Inno Setup 설치 파일)은 이미 동작한다. `v0.1.0-rc.2`에서 `build-windows`가 성공했다.
+- 앱은 macOS와 Windows만 지원한다. Linux 폴더는 없고 릴리스 워크플로에서도 뺐다.
 
 ## 해야 할 일 (순서 제안, 1~4는 구현됨 — 위 멀티 모니터 확인이 남았다)
 
@@ -91,9 +91,9 @@ flutter gen-l10n
 flutter run -d windows
 ```
 
-- 설치 파일을 로컬에서 만들려면 Inno Setup 6이 필요하다([`installer/windows/app.iss`](../installer/windows/app.iss)). 릴리스도 Windows에서 `scripts/package.sh --upload vX.Y.Z`(Git Bash)로 만들므로 릴리스하는 PC에는 필요하다. 빠진 준비물은 `scripts/package.sh --check`가 알려 준다.
+- 설치 파일을 로컬에서 만들려면 Inno Setup 6이 필요하다([`installer/windows/app.iss`](../installer/windows/app.iss)). 릴리스 CI가 하므로 평소에는 필요 없다.
 - C++/WinRT를 쓰면 `windows/runner/CMakeLists.txt`에 링크 설정이 필요하다.
-- Flutter 3.47.1(`scripts/package.sh`의 `FLUTTER_VERSION`과 같은 버전)을 쓴다.
+- Flutter 3.47.1(CI와 같은 버전)을 쓴다.
 
 ## Windows에서 확인할 목록
 

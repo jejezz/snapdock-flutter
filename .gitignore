@@ -49,4 +49,3 @@ app.*.map.json
 
 # README demo recording (the GIF is what ships)
 docs/screenshots/raw/demo.mov
-/dist/

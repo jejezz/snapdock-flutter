@@ -2,8 +2,6 @@
 
 conventions-v1 — jejezz/application-release-templates (`conventions/README.md` step 10)
 
-데스크톱 릴리스는 로컬 방식(`scripts/package.sh`, conventions/workflow.md "로컬 방식")이다. 태그를 푸시한 뒤 macOS·Windows에서 각각 태그 커밋으로 `scripts/package.sh --upload vX.Y.Z`(Windows는 Git Bash)를 실행하고, 둘 다 올린 뒤 `gh release edit vX.Y.Z --draft=false`로 게시한다.
-
 ## 무엇을 하는 앱인가
 
 스크린샷과 최대 10초 화면 녹화(GIF, MP4)를 찍고, 결과를 항상 위에 떠 있는 작은 썸네일 독에 모아 두는 데스크톱 캡처 앱. macOS와 Windows를 지원한다(Flutter).
