@@ -2,6 +2,8 @@
 
 conventions-v1 — jejezz/application-release-templates (`conventions/README.md` step 10)
 
+- 아이콘은 검은 정사각형 카드 + 흰 캡처 프레임 + 오른쪽 아래 고양이 발자국 도장(트레이 아이콘은 `generate_tray_icons.py`가 따로 만든다)이다(2026-12-18, 규약 icons.md의 "도장 방식"). `python3 tool/icon/make_snapdock_icon.py`가 만든다. 판은 크림색 단색, Windows·Linux는 판 없이 모양만. 도장은 모든 앱이 같은 크기(마스터 1024px에서 388px)다. 손으로 고치지 않는다. `generate_icons.py`는 공통 파일 사본이라 건드리지 않는다. 고양이 원본·`cat.json`은 쓰지 않는다.
+
 ## 무엇을 하는 앱인가
 
 스크린샷과 최대 10초 화면 녹화(GIF, MP4)를 찍고, 결과를 항상 위에 떠 있는 작은 썸네일 독에 모아 두는 데스크톱 캡처 앱. macOS와 Windows를 지원한다(Flutter).
