@@ -22,6 +22,7 @@ import 'about/extra_licenses.dart';
 import 'app_identity.dart';
 import 'capture/capture_controller.dart';
 import 'capture/capture_service.dart';
+import 'capture/text_copy_message.dart';
 import 'dock/capture_thumb.dart';
 import 'dev/demo_hooks.dart';
 import 'dev/demo_runner.dart';
@@ -392,6 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _lastCount = _captures.items.length;
     _captures.addListener(_onCapturesChanged);
+    _captures.textCopied.addListener(_onTextCopied);
     _captures.onOpenRequested = (item) => unawaited(_open(item));
     if (kDebugMode) {
       DemoHooks.cycleDockSize = _cycleDockSize;
@@ -411,6 +413,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _captures.removeListener(_onCapturesChanged);
+    _captures.textCopied.removeListener(_onTextCopied);
     _captures.onOpenRequested = null;
     _session?.content.dispose();
     DemoHooks.cycleDockSize = null;
@@ -420,6 +423,19 @@ class _HomeScreenState extends State<HomeScreen> {
     WindowModeHooks.showAsDock = null;
     WindowModeHooks.showAsWindow = null;
     super.dispose();
+  }
+
+  /// 글자 복사 결과를 알린다. 독일 때는 독이 직접 보여 준다.
+  void _onTextCopied() {
+    final notice = _captures.textCopied.value;
+    if (notice == null || _dock && _session == null || !mounted) return;
+    ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(textCopyMessage(AppLocalizations.of(context), notice.status)),
+        // 읽는 중 안내는 결과가 나와 바뀔 때까지 둔다.
+        duration: notice.status == TextCopyStatus.reading ? const Duration(minutes: 1) : const Duration(seconds: 3),
+      ));
   }
 
   void _onCapturesChanged() {

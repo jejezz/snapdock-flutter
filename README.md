@@ -31,6 +31,7 @@
 ## Features
 
 - **Four ways to capture** — rectangle, circle (a PNG that is transparent outside the circle), a single window (even the parts hidden behind other windows), or the whole screen
+- **Copy text from the screen** — select a region and copy the words in it. Recognition runs on your computer, so the image never leaves it
 - **Short recordings** — record a region or a window as H.264 MP4 or GIF; 10 seconds by default, adjustable from 3 to 60 seconds in Settings, with a countdown pill and a stop button
 - **A dock for every capture** — each capture is its own thumbnail (S 32 px, M 44 px, L 64 px). Click to copy, drag it into any app, right-click to save or delete. The dock stays on top, folds into a pill, and remembers your last 30 captures across restarts
 - **One shortcut** — `⌥⇧S` on macOS, `Alt+Shift+S` on Windows opens the selector on the monitor your cursor is on. The dock and the recording pill never show up in your captures

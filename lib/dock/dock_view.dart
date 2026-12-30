@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../capture/capture_controller.dart';
 import '../capture/capture_service.dart';
+import '../capture/text_copy_message.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
@@ -39,6 +42,25 @@ class _DockViewState extends State<DockView> {
   /// 창 밖으로 나가지 못하는 툴팁 대신, 독 아래 한 줄에 올려 둔 것의 설명을 보여 준다.
   final _hint = ValueNotifier<String?>(null);
 
+  /// 글자 복사 결과. 잠깐 설명 줄(접었을 때는 카메라 아이콘 자리)에 보여 준다.
+  final _notice = ValueNotifier<TextCopyStatus?>(null);
+  Timer? _noticeTimer;
+
+  static const _noticeDuration = Duration(milliseconds: 2500);
+
+  void _onTextCopied() {
+    _notice.value = controller.textCopied.value?.status;
+    _noticeTimer?.cancel();
+    if (_notice.value == TextCopyStatus.reading) return; // 결과가 나올 때까지 둔다
+    _noticeTimer = Timer(_noticeDuration, () => _notice.value = null);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    controller.textCopied.addListener(_onTextCopied);
+  }
+
   CaptureController get controller => widget.controller;
   DockSize get size => widget.size;
 
@@ -49,6 +71,9 @@ class _DockViewState extends State<DockView> {
 
   @override
   void dispose() {
+    controller.textCopied.removeListener(_onTextCopied);
+    _noticeTimer?.cancel();
+    _notice.dispose();
     _hint.dispose();
     super.dispose();
   }
@@ -164,14 +189,17 @@ class _DockViewState extends State<DockView> {
               ),
               SizedBox(
                 height: DockWindow.hintHeight,
-                child: ValueListenableBuilder<String?>(
-                  valueListenable: _hint,
-                  builder: (context, hint, _) => Align(
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([_hint, _notice]),
+                  builder: (context, _) => Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: const EdgeInsets.only(left: 26),
                       child: Text(
-                        hint ?? l10n.captureHotkeyHint(captureShortcutLabel),
+                        switch (_notice.value) {
+                          final result? => textCopyMessage(l10n, result),
+                          null => _hint.value ?? l10n.captureHotkeyHint(captureShortcutLabel),
+                        },
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -221,7 +249,17 @@ extension on _DockViewState {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const AppIcon(AppIcons.camera, size: 18),
+                      ValueListenableBuilder<TextCopyStatus?>(
+                        valueListenable: _notice,
+                        builder: (context, result, _) => AppIcon(
+                          switch (result) {
+                            null => AppIcons.camera,
+                            TextCopyStatus.copied => AppIcons.check,
+                            _ => AppIcons.info,
+                          },
+                          size: 18,
+                        ),
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         '${controller.items.length}',

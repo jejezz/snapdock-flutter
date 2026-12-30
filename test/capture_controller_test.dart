@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:snapdock/capture/capture_controller.dart';
 import 'package:snapdock/capture/capture_service.dart';
+import 'package:snapdock/capture/recognized_text.dart';
 
 class _FakeService extends CaptureService {
   _FakeService(this.results);
@@ -21,8 +23,28 @@ class _FakeService extends CaptureService {
   @override
   Future<void> copyFile(String path) async => copiedFiles.add(path);
 
+  /// null이면 인식이 실패한다.
+  RecognizedText? recognized = const RecognizedText([]);
+  final copiedTexts = <String>[];
+
+  @override
+  Future<RecognizedText> recognizeText(Uint8List png) async => recognized ?? (throw StateError('ocr'));
+
+  @override
+  Future<void> copyText(String text) async => copiedTexts.add(text);
+
   @override
   Future<bool> hasPermission() async => true;
+}
+
+class _SlowService extends _FakeService {
+  _SlowService(super.results);
+
+  @override
+  Future<RecognizedText> recognizeText(Uint8List png) async {
+    await Future<void>.delayed(CaptureController.readingNoticeDelay * 1.5);
+    return super.recognizeText(png);
+  }
 }
 
 CaptureResult _image([int byte = 1]) => CaptureResult(
@@ -141,5 +163,84 @@ void main() {
     final second = CaptureController(_FakeService([]), storeDir: dir);
     await second.load();
     expect(second.items, isEmpty);
+  });
+
+  group('copy text', () {
+    CaptureResult textCapture() => CaptureResult(
+          action: CaptureAction.text,
+          shape: CaptureShape.rect,
+          png: Uint8List.fromList([1]),
+          width: 30,
+          height: 20,
+        );
+
+    Future<(CaptureController, _FakeService)> run(RecognizedText? recognized) async {
+      final service = _FakeService([textCapture()])..recognized = recognized;
+      final controller = CaptureController(service, storeDir: dir);
+      await controller.capture();
+      await pumpEventQueue();
+      return (controller, service);
+    }
+
+    test('copies the lines and leaves no item in the dock', () async {
+      final (controller, service) = await run(const RecognizedText([RecognizedLine('안녕 Hello', []), RecognizedLine('둘째 줄 ', [])]));
+      expect(service.copiedTexts, ['안녕 Hello\n둘째 줄']);
+      expect(controller.textCopied.value!.status, TextCopyStatus.copied);
+      expect(controller.items, isEmpty);
+      expect(service.copied, isEmpty);
+      expect(controller.busy, isFalse);
+    });
+
+    test('keeps the clipboard when there is no text', () async {
+      final (controller, service) = await run(const RecognizedText([]));
+      expect(service.copiedTexts, isEmpty);
+      expect(controller.textCopied.value!.status, TextCopyStatus.notFound);
+    });
+
+    test('points to the missing Korean component but still copies what was read', () async {
+      final (controller, service) = await run(const RecognizedText([RecognizedLine('abc', [])], koreanMissing: true));
+      expect(service.copiedTexts, ['abc']);
+      expect(controller.textCopied.value!.status, TextCopyStatus.koreanMissing);
+    });
+
+    test('says it is reading only when it takes long', () async {
+      final service = _SlowService([textCapture()]);
+      final controller = CaptureController(service, storeDir: dir);
+      final seen = <TextCopyStatus>[];
+      controller.textCopied.addListener(() => seen.add(controller.textCopied.value!.status));
+      await controller.copyTextFrom(Uint8List(1));
+      expect(seen, [TextCopyStatus.reading, TextCopyStatus.notFound]);
+    });
+
+    test('reports a failure', () async {
+      final (controller, service) = await run(null);
+      expect(service.copiedTexts, isEmpty);
+      expect(controller.textCopied.value!.status, TextCopyStatus.failed);
+    });
+
+    test('reads the text of an existing image item', () async {
+      final service = _FakeService([_image()])..recognized = const RecognizedText([RecognizedLine('x', [])]);
+      final controller = CaptureController(service, storeDir: dir);
+      await controller.capture();
+      await controller.copyText(controller.items.single);
+      expect(service.copiedTexts, ['x']);
+      expect(controller.items.length, 1);
+    });
+  });
+
+  test('recognized text is parsed from the native map', () {
+    final parsed = RecognizedText.fromMap({
+      'lines': [
+        {
+          'text': 'a b',
+          'words': [
+            {'text': 'a', 'x': 1, 'y': 2.5, 'width': 3.0, 'height': 4.0},
+          ],
+        },
+      ],
+    });
+    expect(parsed.text, 'a b');
+    expect(parsed.lines.single.words.single.rect, const Rect.fromLTWH(1, 2.5, 3, 4));
+    expect(parsed.koreanMissing, isFalse);
   });
 }

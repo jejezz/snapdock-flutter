@@ -13,6 +13,7 @@ add_executable(${BINARY_NAME} WIN32
   "capture_overlay.cpp"
   "screen_recorder.cpp"
   "single_instance.cpp"
+  "text_recognizer.cpp"
   "flutter_window.cpp"
   "main.cpp"
   "title_bar.cpp"
@@ -33,6 +34,8 @@ set_source_files_properties(
   "capture_channel.cpp" "capture_common.cpp" "capture_frame.cpp" "capture_overlay.cpp" "screen_recorder.cpp"
   PROPERTIES COMPILE_OPTIONS "/W3;/WX-"
 )
+# C++/WinRT 헤더는 C++17에서 폐기된 <experimental/coroutine>을 끌어와 오류가 나므로 이 파일만 C++20으로 짓는다.
+set_source_files_properties("text_recognizer.cpp" PROPERTIES COMPILE_OPTIONS "/std:c++20;/W3;/WX-")
 
 # Add preprocessor definitions for the build version.
 target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION=\"${FLUTTER_VERSION}\"")
@@ -50,6 +53,8 @@ target_link_libraries(${BINARY_NAME} PRIVATE flutter flutter_wrapper_app)
 target_link_libraries(${BINARY_NAME} PRIVATE "dwmapi.lib" "uxtheme.lib")
 # 네이티브 캡처: GDI+(PNG, 그리기), Media Foundation(MP4), shell32(폴더·클립보드).
 target_link_libraries(${BINARY_NAME} PRIVATE "gdiplus.lib" "mfplat.lib" "mfreadwrite.lib" "mfuuid.lib" "shell32.lib" "ole32.lib")
+# 글자 인식(Windows.Media.Ocr)의 WinRT 진입점.
+target_link_libraries(${BINARY_NAME} PRIVATE "windowsapp.lib")
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
 
 # Run the Flutter tool portions of the build. This must not be removed.

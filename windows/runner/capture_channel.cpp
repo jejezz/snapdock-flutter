@@ -13,6 +13,7 @@
 #include "capture_frame.h"
 #include "capture_overlay.h"
 #include "screen_recorder.h"
+#include "text_recognizer.h"
 
 namespace snapdock {
 namespace {
@@ -71,6 +72,7 @@ const char* ActionName(Action a) {
   switch (a) {
     case Action::kSave: return "save";
     case Action::kEdit: return "edit";
+    case Action::kText: return "text";
     default: return "copy";
   }
 }
@@ -263,6 +265,10 @@ class Handler {
       const auto* png = BytesArg(args, "png");
       if (!png) return result->Error("bad_args", "png is required");
       ReplyPath(SavePng(*png), *result);
+    } else if (method == "recognizeText") {
+      const auto* png = BytesArg(args, "png");
+      if (!png) return result->Error("bad_args", "png is required");
+      RecognizeText(*png, [result](const TextOutcome& o) { ReplyText(o, *result); });
     } else if (method == "frameAt") {
       FrameAt(args, *result);
     } else if (method == "saveFile") {
@@ -345,13 +351,41 @@ class Handler {
     map[EncodableValue("png")] = EncodableValue(image.png);
     map[EncodableValue("width")] = EncodableValue(image.width);
     map[EncodableValue("height")] = EncodableValue(image.height);
-    // 편집은 복사도 저장도 하지 않고 PNG만 넘긴다. 편집기가 이어받는다.
+    // 편집과 글자 복사는 PNG만 넘긴다. Dart가 이어받는다.
     if (image.action == Action::kCopy) {
       CopyImage(window, image.png);
     } else if (image.action == Action::kSave) {
       std::wstring path = SavePng(image.png);
       if (!path.empty()) map[EncodableValue("path")] = EncodableValue(ToUtf8(path));
     }
+    result.Success(EncodableValue(map));
+  }
+
+  static void ReplyText(const TextOutcome& o, Result& result) {
+    if (!o.ok) {
+      result.Error("ocr_failed", o.error);
+      return;
+    }
+    flutter::EncodableList lines;
+    for (const auto& line : o.lines) {
+      flutter::EncodableList words;
+      for (const auto& w : line.words) {
+        words.push_back(EncodableValue(EncodableMap{
+            {EncodableValue("text"), EncodableValue(ToUtf8(w.text))},
+            {EncodableValue("x"), EncodableValue(w.x)},
+            {EncodableValue("y"), EncodableValue(w.y)},
+            {EncodableValue("width"), EncodableValue(w.width)},
+            {EncodableValue("height"), EncodableValue(w.height)},
+        }));
+      }
+      lines.push_back(EncodableValue(EncodableMap{
+          {EncodableValue("text"), EncodableValue(ToUtf8(line.text))},
+          {EncodableValue("words"), EncodableValue(words)},
+      }));
+    }
+    EncodableMap map;
+    map[EncodableValue("lines")] = EncodableValue(lines);
+    map[EncodableValue("koreanMissing")] = EncodableValue(o.korean_missing);
     result.Success(EncodableValue(map));
   }
 

@@ -446,6 +446,42 @@ abstract class AppLocalizations {
   /// **'복사됨'**
   String get thumbCopied;
 
+  /// No description provided for @thumbCopyText.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자 복사'**
+  String get thumbCopyText;
+
+  /// No description provided for @textReading.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자를 읽는 중…'**
+  String get textReading;
+
+  /// No description provided for @textCopied.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자를 복사했어요'**
+  String get textCopied;
+
+  /// No description provided for @textNotFound.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자를 찾지 못했어요'**
+  String get textNotFound;
+
+  /// No description provided for @textKoreanMissing.
+  ///
+  /// In ko, this message translates to:
+  /// **'Windows 설정의 언어에서 한국어를 추가하세요'**
+  String get textKoreanMissing;
+
+  /// No description provided for @textFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자를 읽지 못했어요'**
+  String get textFailed;
+
   /// No description provided for @thumbRemove.
   ///
   /// In ko, this message translates to:

@@ -15,6 +15,25 @@ class CopyNotice {
   final int itemId;
 }
 
+/// "글자 복사"의 진행 상태와 결과.
+enum TextCopyStatus {
+  /// 읽는 중. 오래 걸릴 때만 알린다 (macOS는 처음 쓸 때 인식 모델을 준비하느라 몇 초 걸린다).
+  reading,
+  copied,
+  notFound,
+
+  /// Windows에 한국어 인식 구성 요소가 없다. 다른 언어로 읽은 글자가 있으면 복사는 했다.
+  koreanMissing,
+  failed,
+}
+
+/// 글자 복사의 알림. 같은 결과가 이어져도 새 객체라서 다시 알린다.
+class TextCopyNotice {
+  TextCopyNotice(this.status);
+
+  final TextCopyStatus status;
+}
+
 /// 캡처 목록과 현재 모드를 들고 있다. 독과 홈 화면이 같은 것을 본다.
 ///
 /// 항목의 내용은 [storeDir]에 파일로 두고 목록은 `index.json`에 적어서,
@@ -43,6 +62,12 @@ class CaptureController extends ChangeNotifier {
 
   /// 화면 밖에서 일어난 복사(편집 완료)를 썸네일의 체크로 알린다.
   final copied = ValueNotifier<CopyNotice?>(null);
+
+  /// 이보다 오래 걸리면 "읽는 중"을 알린다.
+  static const readingNoticeDelay = Duration(milliseconds: 400);
+
+  /// 글자 복사의 상태. 독과 홈 화면이 보여 준다.
+  final textCopied = ValueNotifier<TextCopyNotice?>(null);
 
   /// 최신 캡처가 앞에 온다.
   List<CaptureItem> get items => List.unmodifiable(_items);
@@ -111,12 +136,18 @@ class CaptureController extends ChangeNotifier {
     _busy = true;
     notifyListeners();
     CaptureItem? toEdit;
+    Uint8List? toRead;
     try {
       final result = await _service.captureRegion(shape: _shape);
       if (_permissionDenied) _permissionDenied = false;
       if (result == null) return;
       // 화면 전체는 일회성 동작이라 다음 모드로 기억하지 않는다.
       if (result.shape != CaptureShape.screen) _shape = result.shape;
+      if (result.action == CaptureAction.text) {
+        // 글자만 복사하고 독에는 항목을 남기지 않는다.
+        toRead = result.png;
+        return;
+      }
       final item = _add(result);
       if (result.action == CaptureAction.edit && item.kind == CaptureKind.image) toEdit = item;
     } on CapturePermissionDenied {
@@ -129,6 +160,7 @@ class CaptureController extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
+      if (toRead != null) unawaited(copyTextFrom(toRead));
     }
     if (toEdit != null) requestOpen(toEdit);
   }
@@ -253,6 +285,31 @@ class CaptureController extends ChangeNotifier {
 
   /// 영상 파일의 [position] 장면을 원본 크기로 뽑는다. 뽑지 못하면 null.
   Future<VideoFrame?> videoFrame(String path, Duration position) => _service.frameAt(path, position);
+
+  /// [png]의 글자를 읽어 클립보드에 넣고 결과를 [textCopied]로 알린다. 글자가 없으면 클립보드는 그대로 둔다.
+  Future<void> copyTextFrom(Uint8List png) async {
+    TextCopyStatus outcome;
+    final slow = Timer(readingNoticeDelay, () => textCopied.value = TextCopyNotice(TextCopyStatus.reading));
+    try {
+      final recognized = await _service.recognizeText(png);
+      final text = recognized.text;
+      if (text.isNotEmpty) await _service.copyText(text);
+      outcome = recognized.koreanMissing
+          ? TextCopyStatus.koreanMissing
+          : text.isEmpty
+              ? TextCopyStatus.notFound
+              : TextCopyStatus.copied;
+    } catch (e) {
+      debugPrint('Snapdock: could not recognize text: $e');
+      outcome = TextCopyStatus.failed;
+    } finally {
+      slow.cancel();
+    }
+    textCopied.value = TextCopyNotice(outcome);
+  }
+
+  /// 이미지 항목의 글자를 복사한다.
+  Future<void> copyText(CaptureItem item) async => copyTextFrom(await File(item.path).readAsBytes());
 
   Future<void> copy(CaptureItem item) async {
     if (item.kind == CaptureKind.image) {

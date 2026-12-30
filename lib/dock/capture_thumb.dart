@@ -110,6 +110,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
       ),
       items: [
         PopupMenuItem(value: 'copy', child: Text(l10n.thumbCopy)),
+        if (_isImage) PopupMenuItem(value: 'text', child: Text(l10n.thumbCopyText)),
         PopupMenuItem(value: 'open', child: Text(_openLabel(l10n))),
         PopupMenuItem(value: 'save', child: Text(l10n.thumbSave)),
         if (widget.item.isEdited) PopupMenuItem(value: 'revert', child: Text(l10n.thumbRevert)),
@@ -119,6 +120,8 @@ class _CaptureThumbState extends State<CaptureThumb> {
     switch (choice) {
       case 'copy':
         await _copy();
+      case 'text':
+        await widget.controller.copyText(widget.item);
       case 'open':
         widget.controller.requestOpen(widget.item);
       case 'save':

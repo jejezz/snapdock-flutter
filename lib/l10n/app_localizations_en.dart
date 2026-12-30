@@ -223,6 +223,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thumbCopied => 'Copied';
 
   @override
+  String get thumbCopyText => 'Copy text';
+
+  @override
+  String get textReading => 'Reading text…';
+
+  @override
+  String get textCopied => 'Text copied';
+
+  @override
+  String get textNotFound => 'No text found';
+
+  @override
+  String get textKoreanMissing => 'Add Korean in Windows language settings';
+
+  @override
+  String get textFailed => 'Couldn\'t read the text';
+
+  @override
   String get thumbRemove => 'Remove';
 
   @override

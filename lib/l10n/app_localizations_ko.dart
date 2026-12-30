@@ -214,6 +214,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get thumbCopied => '복사됨';
 
   @override
+  String get thumbCopyText => '글자 복사';
+
+  @override
+  String get textReading => '글자를 읽는 중…';
+
+  @override
+  String get textCopied => '글자를 복사했어요';
+
+  @override
+  String get textNotFound => '글자를 찾지 못했어요';
+
+  @override
+  String get textKoreanMissing => 'Windows 설정의 언어에서 한국어를 추가하세요';
+
+  @override
+  String get textFailed => '글자를 읽지 못했어요';
+
+  @override
   String get thumbRemove => '삭제';
 
   @override

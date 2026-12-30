@@ -49,6 +49,7 @@ conventions-v1 — jejezz/application-release-templates (`conventions/README.md`
 - 되는 것(macOS): 전역 단축키 ⌥⇧S → 마우스가 있는 디스플레이를 얼린 화면 위에서 영역 선택(8개 앵커, 이동, 크기 배지, 사각형/원형 전환) → 복사 또는 저장(~/Pictures/Snapdock) → 독에 항목 추가. 독 모드는 항상 위 작은 창이며 썸네일 클릭 시 복사, 올리면 ✕, 우클릭 메뉴, S/M/L 크기 순환.
 - 창 선택(마우스 아래 창을 강조하고 클릭하면 가려진 부분까지 그 창만 캡처)과 화면 전체(툴바 단추)도 된다.
 - 영상·GIF 녹화(macOS): 영역이나 창을 고른 뒤 툴바의 영상/GIF 단추. 최대 길이는 설정에서 3~60초(기본 10초, `CaptureConfig.maxRecordingSeconds`, `ScreenRecorder.swift`), 화면 위쪽 알약에 카운트다운과 정지 단추, 단축키를 한 번 더 눌러도 멈춘다. MP4는 H.264, GIF는 15fps로 녹화한 MP4를 10fps·가로 720px 이하로 변환한다. 파일은 임시 폴더에 두고 저장하면 저장 폴더로 복사한다.
+- 글자 복사(OCR): 영역이나 창을 고른 뒤 툴바의 "글자 복사", 또는 사진 썸네일의 우클릭 메뉴. OS 내장 인식기(macOS Vision, Windows.Media.Ocr)를 쓰고 독에 항목을 남기지 않는다. 클립보드 텍스트를 자동으로 모으지는 않는다(이유와 규격은 [`docs/OCR.md`](docs/OCR.md)).
 - 펼친 창 앱 바의 맨 왼쪽 단추가 "독으로 줄이기"이고(독 모드가 가장 쓸모 있어서), 캡처가 0개인 첫 화면에는 독 모드를 소개하는 짧은 설명과 같은 이름의 단추가 있다.
 - 펼친 창의 목록 위쪽 오른쪽에 "모두 지우기" 단추가 있다(확인 창을 한 번 거친다. 독과 목록에서만 지워지고 사용자 폴더에 저장한 파일은 그대로).
 - 설정 창(앱 바의 톱니, 정보 아이콘 바로 왼쪽): 왼쪽 구역 목록 + 오른쪽 내용(application-release-templates `conventions/settings.md`). 화면(테마·색 구성 6종·글자 크기 `text_scale`)과 언어는 앱 바 팝업이 아니라 이 창에서 고른다(`AppSettings`, 키 `theme_mode`·`theme_palette`·`text_scale`·`app_locale`). 앱 고유 구역: 일반, 단축키, 녹화 길이, 이미지(PNG·GIF) 저장 폴더, 영상(MP4) 저장 폴더, 스크린샷 정보. `lib/settings/capture_settings.dart`가 shared_preferences에 저장하고 시작할 때와 바뀔 때마다 채널 `configure`로 네이티브에 보낸다. 폴더가 비어 있으면 기본값 ~/Pictures/Snapdock, ~/Movies/Snapdock.
@@ -68,7 +69,7 @@ conventions-v1 — jejezz/application-release-templates (`conventions/README.md`
 
 ## 남은 일
 
-- OCR 캡처(영역의 글자를 텍스트로 복사)를 만들기로 했다. 아직 구현 전이다. 결정 사항과 순서는 [`docs/OCR.md`](docs/OCR.md). 클립보드 텍스트를 자동으로 모아 독에 넣는 기능은 하지 않기로 했다(이유도 같은 문서에).
+- OCR(글자 복사)을 Windows에서 빌드하고 확인한다. 확인 목록은 [`docs/OCR.md`](docs/OCR.md).
 
 - 앱 아이콘의 소품 글리프는 임시 그림(`assets/icon/source_glyph.png`). 고양이는 그대로 두고 Icons8 글리프로 교체한다.
 - 멀티 모니터 확인은 macOS 개발 환경에 모니터가 하나뿐이라 미뤄 두었다. Windows에서 확인한다:
