@@ -33,6 +33,8 @@ import 'player/gif_playback.dart';
 import 'player/playback.dart';
 import 'player/player_view.dart';
 import 'player/video_playback.dart';
+import 'window/app_bar_title.dart';
+import 'window/title_bar_style.dart';
 import 'window/window_placement.dart';
 import 'l10n/app_localizations.dart';
 import 'settings/app_settings.dart';
@@ -45,7 +47,6 @@ import 'tray/tray_controller.dart';
 import 'update/update_scope.dart';
 import 'update/update_service.dart';
 import 'viewer/viewer_content.dart';
-import 'window/focus_tint.dart';
 import 'window/single_instance.dart';
 
 final bool _isDesktop =
@@ -174,8 +175,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    widget.settings.addListener(_syncWindowBrightness);
-    _syncWindowBrightness();
+    widget.settings.addListener(_syncTitleBar);
+    DockWindow.onExited = _syncTitleBar;
+    _syncTitleBar();
     widget.updates?.startAutomaticCheck(_navigatorKey);
     if (_isDesktop) {
       _registerCaptureHotkey();
@@ -253,7 +255,8 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    widget.settings.removeListener(_syncWindowBrightness);
+    widget.settings.removeListener(_syncTitleBar);
+    DockWindow.onExited = null;
     widget.settings.removeListener(_syncTray);
     widget.captureSettings.removeListener(_syncTray);
     WidgetsBinding.instance.removeObserver(this);
@@ -263,9 +266,10 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   // 앱에서 다크를 골라도 OS가 라이트면 제목 표시줄은 밝게 남는다 (theming.md §4).
   @override
-  void didChangePlatformBrightness() => _syncWindowBrightness();
+  void didChangePlatformBrightness() => _syncTitleBar();
 
-  void _syncWindowBrightness() {
+  /// 제목 표시줄의 밝기(theming.md §4)와 색(title-bar.md)을 앱 테마에 맞춘다.
+  void _syncTitleBar() {
     if (!_isDesktop || Platform.isLinux) return;
     final brightness = switch (widget.settings.themeMode) {
       ThemeMode.light => Brightness.light,
@@ -274,6 +278,12 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         WidgetsBinding.instance.platformDispatcher.platformBrightness,
     };
     windowManager.setBrightness(brightness);
+    // 틀 없는 독 창에는 제목 표시줄이 없다. 독에서 나올 때 다시 불린다.
+    if (DockWindow.docked ?? widget.captureSettings.dockMode) return;
+    final palette = widget.settings.palette;
+    applyTitleBarStyle(
+      brightness == Brightness.dark ? AppTheme.dark(palette: palette) : AppTheme.light(palette: palette),
+    );
   }
 
   void _showAbout() {
@@ -704,8 +714,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        flexibleSpace: const FocusTint(),
-        title: const Text(AppIdentity.displayName),
+        title: const AppBarTitle(),
         actions: [
           IconButton(
             tooltip: l10n.dockShrinkTooltip,

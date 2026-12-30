@@ -33,6 +33,8 @@ bool FlutterWindow::OnCreate() {
     return false;
   }
   RegisterPlugins(flutter_controller_->engine());
+  title_bar_ = std::make_unique<TitleBar>(
+      flutter_controller_->engine()->messenger(), GetHandle());
   snapdock::RegisterCaptureChannel(flutter_controller_->engine()->messenger(), GetHandle());
   snapdock::MarkMainWindow(GetHandle(), flutter_controller_->engine()->messenger());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
@@ -52,6 +54,7 @@ bool FlutterWindow::OnCreate() {
 
 void FlutterWindow::OnDestroy() {
   snapdock::UnmarkMainWindow(GetHandle());
+  title_bar_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -63,6 +66,11 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  // Before anything that may consume the message (plugins included).
+  if (title_bar_) {
+    title_bar_->HandleMessage(message, wparam);
+  }
+
   // 작업 표시줄 등에서 두 번째로 실행한 프로세스가 보낸 "앞으로 나와라" 신호.
   if (message == snapdock::ActivateInstanceMessage()) {
     snapdock::NotifyActivated();

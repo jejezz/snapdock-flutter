@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
-import '../window/focus_tint.dart';
 import 'editor_canvas.dart';
 import 'editor_controller.dart';
 import 'editor_toolbar.dart';
@@ -218,7 +217,6 @@ class _EditorViewState extends State<EditorView> {
             autofocus: true,
             child: Scaffold(
               appBar: AppBar(
-                flexibleSpace: const FocusTint(),
                 leading: IconButton(tooltip: '${l10n.editorBack} (Esc)', icon: const AppIcon(AppIcons.back), onPressed: _cancel),
                 title: Row(
                   children: [
