@@ -296,7 +296,6 @@
   "editorFindHint": "Text to find",
   "editorFindCount": "{count, plural, =1{1 match} other{{count} matches}}",
   "editorFindNone": "No matches",
-  "editorFindBorder": "Border",
   "editorFindClose": "Close find",
   "editorToolMosaic": "Pixelate",
   "editorToolBlur": "Blur",

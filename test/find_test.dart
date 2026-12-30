@@ -5,9 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:snapdock/capture/recognized_text.dart';
-import 'package:snapdock/editor/annotation.dart';
-import 'package:snapdock/editor/edit_document.dart';
-import 'package:snapdock/editor/edit_render.dart';
 import 'package:snapdock/editor/editor_controller.dart';
 import 'package:snapdock/editor/editor_find.dart';
 import 'package:snapdock/editor/editor_view.dart';
@@ -77,45 +74,7 @@ void main() {
     expect(find.matches(const Rect.fromLTWH(0, 0, 300, 100)), isEmpty);
   });
 
-  group('markAll', () {
-    const areas = [Rect.fromLTWH(10, 10, 40, 50), Rect.fromLTWH(100, 10, 40, 20)];
-
-    test('adds them all as one step and not twice', () async {
-      final e = EditorController(itemId: 1, source: await _white());
-      for (final kind in [ShapeKind.highlighter, ShapeKind.rect, ShapeKind.mosaic]) {
-        e.markAll(kind, areas);
-        e.markAll(kind, areas);
-      }
-      expect(e.document.shapes.map((s) => s.kind.name), ['highlighter', 'highlighter', 'rect', 'rect', 'mosaic', 'mosaic']);
-      e.undo();
-      expect(e.document.shapes.length, 4);
-      expect(e.document.shapes.last.kind, ShapeKind.rect);
-    });
-
-    test('the highlighter is as tall as the text, whatever the step', () async {
-      final e = EditorController(itemId: 1, source: await _white())..markAll(ShapeKind.highlighter, areas);
-      expect(e.document.shapes.map((s) => s.strokeWidth), [54, 24]);
-      final png = await renderPng(e.source, e.document);
-      final image = (await (await ui.instantiateImageCodec(png)).getNextFrame()).image;
-      final data = (await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba))!;
-      int blue(int x, int y) => data.getUint8((y * image.width + x) * 4 + 2);
-      expect(blue(30, 10), lessThan(100));
-      expect(blue(30, 60), lessThan(100));
-      expect(blue(30, 70), 255);
-      expect(blue(75, 20), 255);
-    });
-
-    test('the height survives JSON and moving, and a new step replaces it', () async {
-      final e = EditorController(itemId: 1, source: await _white())..markAll(ShapeKind.highlighter, areas);
-      expect(EditDocument.fromJson(e.document.toJson()), e.document);
-      final shape = e.document.shapes.first;
-      expect(shape.moved(const Offset(1, 1)).strokeWidth, 54);
-      expect(shape.copyWith(style: shape.style.copyWith(color: Colors.red)).strokeWidth, 54);
-      expect(shape.copyWith(style: shape.style.copyWith(width: StrokeSize.thin)).strokeWidth, 8);
-    });
-  });
-
-  testWidgets('find, mark everything, and close', (tester) async {
+  testWidgets('find, look, and close', (tester) async {
     tester.view.physicalSize = const Size(960, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -160,11 +119,11 @@ void main() {
     expect(find.text('2곳'), findsOneWidget);
     expect(editor.dirty, isFalse, reason: 'the markers are not part of the picture');
 
-    await tester.tap(find.widgetWithText(OutlinedButton, '모자이크'));
+    await tester.tapAt(const Offset(480, 600)); // 캔버스의 빈 곳
     await tester.pump();
-    expect(editor.document.shapes.map((s) => s.kind), [ShapeKind.mosaic, ShapeKind.mosaic]);
+    expect(find.text('2곳'), findsOneWidget);
 
-    // 단추를 누른 뒤에는 단축키가 다시 듣고, Esc는 편집기보다 찾기를 먼저 닫는다.
+    // 칸 밖을 누른 뒤에는 단축키가 다시 듣고, Esc는 편집기보다 찾기를 먼저 닫는다.
     await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
     await tester.pump();
     expect(editor.tool, EditTool.rect);

@@ -677,9 +677,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get editorFindNone => '맞는 곳이 없어요';
 
   @override
-  String get editorFindBorder => '테두리';
-
-  @override
   String get editorFindClose => '찾기 닫기';
 
   @override

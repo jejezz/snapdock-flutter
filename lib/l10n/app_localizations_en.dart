@@ -696,9 +696,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorFindNone => 'No matches';
 
   @override
-  String get editorFindBorder => 'Border';
-
-  @override
   String get editorFindClose => 'Close find';
 
   @override

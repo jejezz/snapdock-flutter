@@ -328,7 +328,6 @@
     }
   },
   "editorFindNone": "맞는 곳이 없어요",
-  "editorFindBorder": "테두리",
   "editorFindClose": "찾기 닫기",
   "editorToolMosaic": "모자이크",
   "editorToolBlur": "흐리게",

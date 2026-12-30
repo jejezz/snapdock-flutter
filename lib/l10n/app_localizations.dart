@@ -1349,12 +1349,6 @@ abstract class AppLocalizations {
   /// **'맞는 곳이 없어요'**
   String get editorFindNone;
 
-  /// No description provided for @editorFindBorder.
-  ///
-  /// In ko, this message translates to:
-  /// **'테두리'**
-  String get editorFindBorder;
-
   /// No description provided for @editorFindClose.
   ///
   /// In ko, this message translates to:

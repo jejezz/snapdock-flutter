@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
-import 'annotation.dart';
 import 'editor_controller.dart';
 import 'editor_find.dart';
 
-/// 찾기 줄: 입력 칸, 찾은 개수, 찾은 곳 모두에 넣을 표시(형광펜, 테두리, 모자이크).
+/// 찾기 줄: 입력 칸과 찾은 개수. 찾은 자리는 캔버스가 상자로 보여 준다.
 class EditorFindBar extends StatelessWidget {
   const EditorFindBar({
     super.key,
@@ -42,14 +41,6 @@ class EditorFindBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final matches = find.matches(editor.document.cropRect(editor.sourceSize));
-    Widget mark(ShapeKind kind, String label, AppIconData icon) => Padding(
-          padding: const EdgeInsets.only(left: AppSpacing.sm),
-          child: OutlinedButton.icon(
-            onPressed: matches.isEmpty || editor.cropping ? null : () => editor.markAll(kind, matches),
-            icon: AppIcon(icon),
-            label: Text(label),
-          ),
-        );
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
       child: Row(
@@ -76,9 +67,6 @@ class EditorFindBar extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
-          mark(ShapeKind.highlighter, l10n.editorToolHighlighter, AppIcons.shapeHighlighter),
-          mark(ShapeKind.rect, l10n.editorFindBorder, AppIcons.shapeRect),
-          mark(ShapeKind.mosaic, l10n.editorToolMosaic, AppIcons.shapeMosaic),
           const SizedBox(width: AppSpacing.sm),
           IconButton(tooltip: '${l10n.editorFindClose} (Esc)', icon: const AppIcon(AppIcons.close), onPressed: onClose),
         ],
