@@ -676,6 +676,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editorBackground => 'Background';
 
   @override
+  String get editorFind => 'Find text';
+
+  @override
+  String get editorFindHint => 'Text to find';
+
+  @override
+  String editorFindCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches',
+      one: '1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get editorFindNone => 'No matches';
+
+  @override
+  String get editorFindBorder => 'Border';
+
+  @override
+  String get editorFindClose => 'Close find';
+
+  @override
   String get editorToolMosaic => 'Pixelate';
 
   @override

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../editor/edit_document.dart';
 import 'capture_service.dart';
+import 'recognized_text.dart';
 
 /// "이 항목을 복사했다"는 알림. 같은 항목을 연달아 복사해도 새 객체라서 다시 알린다.
 class CopyNotice {
@@ -307,6 +308,9 @@ class CaptureController extends ChangeNotifier {
     }
     textCopied.value = TextCopyNotice(outcome);
   }
+
+  /// [png]의 글자와 위치를 읽는다 (편집기의 찾기).
+  Future<RecognizedText> recognizeText(Uint8List png) => _service.recognizeText(png);
 
   /// 이미지 항목의 글자를 복사한다.
   Future<void> copyText(CaptureItem item) async => copyTextFrom(await File(item.path).readAsBytes());

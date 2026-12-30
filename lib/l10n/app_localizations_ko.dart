@@ -663,6 +663,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get editorBackground => '배경';
 
   @override
+  String get editorFind => '글자 찾기';
+
+  @override
+  String get editorFindHint => '찾을 글자';
+
+  @override
+  String editorFindCount(int count) {
+    return '$count곳';
+  }
+
+  @override
+  String get editorFindNone => '맞는 곳이 없어요';
+
+  @override
+  String get editorFindBorder => '테두리';
+
+  @override
+  String get editorFindClose => '찾기 닫기';
+
+  @override
   String get editorToolMosaic => '모자이크';
 
   @override

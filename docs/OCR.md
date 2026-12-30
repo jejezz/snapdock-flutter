@@ -16,7 +16,7 @@
 
 ## 구현
 
-채널 `art.zoomon.snapdock/capture`의 `recognizeText`. `captureRegion`이 `action: "text"`와 PNG를 돌려주면 Dart(`CaptureController.copyTextFrom`)가 그 PNG로 부른다. 출력은 줄과 낱말, 낱말마다 이미지 픽셀 좌표다(`lib/capture/recognized_text.dart`). 좌표는 글자를 찾아 강조하는 편집에 쓰려고 함께 받는다. 지금은 쓰지 않는다.
+채널 `art.zoomon.snapdock/capture`의 `recognizeText`. `captureRegion`이 `action: "text"`와 PNG를 돌려주면 Dart(`CaptureController.copyTextFrom`)가 그 PNG로 부른다. 출력은 줄과 낱말, 낱말마다 이미지 픽셀 좌표다(`lib/capture/recognized_text.dart`). 좌표는 편집기의 글자 찾기가 쓴다([`EDITOR.md`](EDITOR.md)).
 
 - **macOS**: Vision `VNRecognizeTextRequest`(`recognitionLevel = .accurate`, `recognitionLanguages`에 ko-KR, en-US 등). 구현은 `macos/Runner/CaptureChannel.swift` 옆에 `TextRecognizer.swift`로 둔다.
 - **Windows**: `Windows.Media.Ocr.OcrEngine`(C++/WinRT). `windows/runner/text_recognizer.cpp`를 `capture_channel.cpp`가 부른다. 사용자가 한국어를 쓰면 한국어 엔진(영어도 읽는다), 아니면 사용자 프로필 언어, 그것도 없으면 설치된 언어 중에서 고른다. 이 파일만 C++20으로 짓는다.

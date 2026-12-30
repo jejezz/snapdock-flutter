@@ -439,6 +439,33 @@ class EditorController extends ChangeNotifier implements ViewerContent {
     notifyListeners();
   }
 
+  /// 원본의 [areas]마다 [kind](형광펜, 사각형, 모자이크)를 하나씩 넣는다. 모양은 그 도구의 지금 설정을 따른다.
+  /// 실행 취소 한 번으로 모두 없어지고, 똑같은 것이 이미 있으면 겹쳐 넣지 않는다.
+  void markAll(ShapeKind kind, List<ui.Rect> areas) {
+    commitText();
+    cancelCrop();
+    cancelDrag();
+    final style = styleFor(kind);
+    // 테두리가 글자에 닿지 않게 선 굵기만큼 더 벌린다.
+    final margin = kind == ShapeKind.rect ? 2 + style.width.pixels / 2 : 2.0;
+    final added = <Annotation>[];
+    for (final area in areas) {
+      final r = area.inflate(margin).intersect(ui.Offset.zero & sourceSize);
+      final shape = kind == ShapeKind.highlighter
+          ? Annotation(
+              kind: kind,
+              points: [roundPoint(r.centerLeft), roundPoint(r.centerRight)],
+              style: style,
+              thickness: r.height.roundToDouble(),
+            )
+          : Annotation(kind: kind, points: [roundPoint(r.topLeft), roundPoint(r.bottomRight)], style: style);
+      if (!_document.shapes.contains(shape)) added.add(shape);
+    }
+    _selected = null;
+    if (added.isNotEmpty) _push(_document.copyWith(shapes: [..._document.shapes, ...added]));
+    notifyListeners();
+  }
+
   void deleteSelected() {
     cancelDrag();
     final index = _selected;

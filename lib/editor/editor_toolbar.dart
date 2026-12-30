@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
@@ -27,9 +29,15 @@ const cropShortcut = 'C';
 
 /// 도구 막대: 선택 | 도형 | 변형, 오른쪽 끝에 원본으로 되돌리기.
 class EditorToolBar extends StatelessWidget {
-  const EditorToolBar({super.key, required this.editor});
+  const EditorToolBar({super.key, required this.editor, this.finding = false, this.onFind});
 
   final EditorController editor;
+
+  /// 찾기 줄이 열려 있는가.
+  final bool finding;
+
+  /// 찾기 줄을 열고 닫는다. 없으면 단추를 두지 않는다.
+  final VoidCallback? onFind;
 
   Future<void> _resize(BuildContext context) async {
     editor.cancelCrop();
@@ -61,7 +69,7 @@ class EditorToolBar extends StatelessWidget {
     const divider = SizedBox(height: 24, child: VerticalDivider(width: AppSpacing.lg));
 
     final compact = MediaQuery.sizeOf(context).width < 1100;
-    return Padding(
+    final bar = Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.xs),
       child: Row(
         children: [
@@ -90,6 +98,16 @@ class EditorToolBar extends StatelessWidget {
           action(l10n.editorFlipHorizontal, AppIcons.flipHorizontal, editor.flipHorizontally),
           action(l10n.editorFlipVertical, AppIcons.flipVertical, editor.flipVertically),
           action(l10n.editorResize, AppIcons.resize, () => _resize(context)),
+          if (onFind != null) ...[
+            divider,
+            IconButton(
+              tooltip: '${l10n.editorFind} (${Platform.isMacOS ? '⌘F' : 'Ctrl+F'})',
+              isSelected: finding,
+              style: pressed(finding),
+              icon: const AppIcon(AppIcons.search),
+              onPressed: onFind,
+            ),
+          ],
           const Spacer(),
           // 도구가 늘어 좁은 창(최소 960px)에서는 글자를 빼고 아이콘만 둔다.
           if (compact)
@@ -106,6 +124,14 @@ class EditorToolBar extends StatelessWidget {
             ),
         ],
       ),
+    );
+    if (!compact) return bar;
+    // 좁은 창에서는 단추 사이를 조금 좁혀 한 줄에 담는다.
+    return IconButtonTheme(
+      data: IconButtonThemeData(
+        style: const ButtonStyle(visualDensity: VisualDensity(horizontal: -1)).merge(IconButtonTheme.of(context).style),
+      ),
+      child: bar,
     );
   }
 }

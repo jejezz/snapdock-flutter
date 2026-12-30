@@ -28,6 +28,8 @@ import 'dev/demo_hooks.dart';
 import 'dev/demo_runner.dart';
 import 'dock/dock_view.dart';
 import 'dock/dock_window.dart';
+import 'editor/edit_document.dart';
+import 'editor/edit_render.dart';
 import 'editor/editor_controller.dart';
 import 'editor/editor_view.dart';
 import 'player/gif_playback.dart';
@@ -705,6 +707,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onCopy: () async => _captures.copyPng(await editor.renderPng()),
             onSave: () async => await _captures.savePng(await editor.renderPng()) != null,
             onAddCopy: _addCopy,
+            onRecognize: () async => _captures.recognizeText(await renderPng(editor.source, const EditDocument())),
           ),
         final Playback playback => PlayerView(
             key: ObjectKey(playback),

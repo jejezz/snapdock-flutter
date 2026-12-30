@@ -129,6 +129,7 @@ class Annotation {
     this.style = const ShapeStyle(),
     this.value,
     this.text,
+    this.thickness,
     this.turns = 0,
     this.mirrored = false,
   })  : assert(points.isNotEmpty),
@@ -146,6 +147,9 @@ class Annotation {
   /// 글자의 내용.
   final String? text;
 
+  /// 굵기 단계 대신 쓰는 형광펜의 굵기(원본 픽셀). 찾은 글자의 높이에 맞춘 것만 가지며, 굵기 단계를 바꾸면 없어진다.
+  final double? thickness;
+
   /// 글자를 놓을 때 이미지가 돌아가 있던 정도. 글자는 그때 화면에서 똑바로 보이게 놓이고, 나중에
   /// 이미지를 돌리거나 뒤집으면 그만큼 함께 돈다.
   final int turns;
@@ -155,7 +159,7 @@ class Annotation {
   double get diameter => style.width.badge;
 
   /// 선의 실제 굵기. 형광펜은 같은 굵기 단계라도 네 배로 굵다.
-  double get strokeWidth => kind == ShapeKind.highlighter ? style.width.pixels * 4 : style.width.pixels;
+  double get strokeWidth => thickness ?? (kind == ShapeKind.highlighter ? style.width.pixels * 4 : style.width.pixels);
 
   // ---- 글자: 놓을 때의 화면 방향(지역 좌표)과 원본 좌표 사이의 변환 ----
 
@@ -269,6 +273,7 @@ class Annotation {
         style: style ?? this.style,
         value: value,
         text: text ?? this.text,
+        thickness: style == null || style.width == this.style.width ? thickness : null,
         turns: turns,
         mirrored: mirrored,
       );
@@ -540,6 +545,7 @@ class Annotation {
         ...style.toJson(),
         'value': ?value,
         'text': ?text,
+        'thickness': ?thickness,
         if (turns != 0) 'turns': turns,
         if (mirrored) 'mirrored': true,
       };
@@ -555,6 +561,7 @@ class Annotation {
       style: ShapeStyle.fromJson(json),
       value: json['value'] as int?,
       text: json['text'] as String?,
+      thickness: (json['thickness'] as num?)?.toDouble(),
       turns: json['turns'] as int? ?? 0,
       mirrored: json['mirrored'] as bool? ?? false,
     );
@@ -567,12 +574,13 @@ class Annotation {
       other.style == style &&
       other.value == value &&
       other.text == text &&
+      other.thickness == thickness &&
       other.turns == turns &&
       other.mirrored == mirrored &&
       listEquals(other.points, points);
 
   @override
-  int get hashCode => Object.hash(kind, style, value, text, turns, mirrored, Object.hashAll(points));
+  int get hashCode => Object.hash(kind, style, value, text, thickness, turns, mirrored, Object.hashAll(points));
 
   @override
   String toString() => 'Annotation(${kind.name}, $points)';

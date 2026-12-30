@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1327,6 +1324,42 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'배경'**
   String get editorBackground;
+
+  /// No description provided for @editorFind.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자 찾기'**
+  String get editorFind;
+
+  /// No description provided for @editorFindHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾을 글자'**
+  String get editorFindHint;
+
+  /// No description provided for @editorFindCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}곳'**
+  String editorFindCount(int count);
+
+  /// No description provided for @editorFindNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞는 곳이 없어요'**
+  String get editorFindNone;
+
+  /// No description provided for @editorFindBorder.
+  ///
+  /// In ko, this message translates to:
+  /// **'테두리'**
+  String get editorFindBorder;
+
+  /// No description provided for @editorFindClose.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾기 닫기'**
+  String get editorFindClose;
 
   /// No description provided for @editorToolMosaic.
   ///

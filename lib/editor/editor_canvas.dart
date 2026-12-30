@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,10 +21,16 @@ import 'editor_viewport.dart';
 /// 휠은 옮기기(Shift는 가로), Ctrl(⌘)+휠과 두 손가락 벌리기는 확대·축소,
 /// 가운데 단추 끌기와 Space+끌기는 옮기기.
 class EditorCanvas extends StatefulWidget {
-  const EditorCanvas({super.key, required this.editor, required this.viewport});
+  const EditorCanvas({super.key, required this.editor, required this.viewport, this.matches = const [], this.typing = false});
 
   final EditorController editor;
   final EditorViewport viewport;
+
+  /// 찾은 글자의 자리(원본 좌표). 화면에만 보이고 결과에는 들어가지 않는다.
+  final List<Rect> matches;
+
+  /// 찾기 칸에 쓰는 중이라 Space가 띄어쓰기인가.
+  final bool typing;
 
   /// 화면에서의 크기(논리 픽셀): 도형을 잡는 여유, 앵커를 잡는 반지름, 끌기로 보는 거리.
   static const tolerance = 6.0;
@@ -66,7 +73,7 @@ class _EditorCanvasState extends State<EditorCanvas> {
   /// Space를 누르고 있는 동안에는 손 모양으로 바꾼다. 키를 가로채지는 않는다.
   bool _onKey(KeyEvent event) {
     // 글자를 쓰는 중의 Space는 띄어쓰기다.
-    if (!editor.editingText && event.logicalKey == LogicalKeyboardKey.space && event is! KeyRepeatEvent) {
+    if (!editor.editingText && !widget.typing && event.logicalKey == LogicalKeyboardKey.space && event is! KeyRepeatEvent) {
       final down = event is KeyDownEvent;
       if (down != _space) setState(() => _space = down);
     }
@@ -213,6 +220,7 @@ class _EditorCanvasState extends State<EditorCanvas> {
                   document: editor.preview,
                   selected: editor.selected,
                   hidden: editor.hiddenShape,
+                  matches: crop == null ? widget.matches : const [],
                   crop: crop,
                   cropSize: editor.outputSize,
                   badgeStyle: (Theme.of(context).textTheme.bodySmall ?? const TextStyle()).copyWith(color: Colors.white),
@@ -485,6 +493,7 @@ class _DocumentPainter extends CustomPainter {
     required this.document,
     required this.selected,
     required this.hidden,
+    required this.matches,
     required this.crop,
     required this.cropSize,
     required this.badgeStyle,
@@ -507,6 +516,9 @@ class _DocumentPainter extends CustomPainter {
 
   /// 입력 칸이 대신 보여 주는 글자의 순번.
   final int? hidden;
+
+  /// 찾은 글자의 자리(원본 좌표).
+  final List<Rect> matches;
 
   /// 자르는 중이면 고른 영역(원본 좌표)과, 적용했을 때의 크기.
   final Rect? crop;
@@ -549,6 +561,22 @@ class _DocumentPainter extends CustomPainter {
       hidden: hidden == null ? const {} : {hidden!},
     );
     canvas.restore();
+
+    for (final match in matches) {
+      final box = _onScreen(document, sourceSize, match, scale, origin).inflate(3);
+      // 어떤 그림 위에서도 보이게 흰 선을 깐다.
+      final line = Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      canvas.drawRect(box, line);
+      canvas.drawRect(
+        box,
+        line
+          ..color = _blue
+          ..strokeWidth = 1.5,
+      );
+    }
 
     // 앵커는 이미지 가장자리에서 잘리지 않게 자르기 밖에서, 확대와 무관한 크기로 그린다.
     final area = crop;
@@ -640,6 +668,7 @@ class _DocumentPainter extends CustomPainter {
       old.document != document ||
       old.selected != selected ||
       old.hidden != hidden ||
+      !listEquals(old.matches, matches) ||
       old.crop != crop ||
       old.cropSize != cropSize ||
       old.badgeStyle != badgeStyle ||
