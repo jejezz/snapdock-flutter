@@ -461,6 +461,18 @@ abstract class AppLocalizations {
   /// **'글자를 복사했어요'**
   String get textCopied;
 
+  /// No description provided for @textDetails.
+  ///
+  /// In ko, this message translates to:
+  /// **'자세히'**
+  String get textDetails;
+
+  /// No description provided for @textDetailsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사한 글자'**
+  String get textDetailsTitle;
+
   /// No description provided for @textNotFound.
   ///
   /// In ko, this message translates to:

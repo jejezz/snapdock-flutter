@@ -20,6 +20,7 @@ import 'package:snapdock/player/player_view.dart';
 import 'package:snapdock/settings/capture_settings.dart';
 import 'package:snapdock/theme/app_theme.dart';
 import 'package:snapdock/tray/tray_controller.dart';
+import 'package:snapdock/viewer/copied_text_view.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 import 'gif_fixture.dart';
@@ -164,6 +165,28 @@ void main() {
       locale: const Locale('ko'),
       home: HomeScreen(onAbout: () {}, captures: captures, captureSettings: settings),
     ));
+  }
+
+  for (final dock in [true, false]) {
+    testWidgets('details shows the whole copied text and Esc goes back to the ${dock ? 'dock' : 'window'}', (tester) async {
+      await start(tester, dock: dock);
+      final text = List.generate(80, (i) => '줄 $i').join('\n');
+      captures.textCopied.value = TextCopyNotice(TextCopyStatus.copied, text: text);
+      await brief(tester);
+      await tester.tap(find.text('자세히'));
+      await settle(tester);
+
+      expect(find.byType(CopiedTextView), findsOneWidget);
+      expect(find.text(text), findsOneWidget);
+      expect(find.byType(DockView), findsNothing);
+      expect(captures.items, isEmpty);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(find.byType(CopiedTextView), findsNothing);
+      expect(find.byType(DockView), dock ? findsOneWidget : findsNothing);
+      expect(settings.dockMode, dock);
+    });
   }
 
   testWidgets('from the dock: edit, rotate, done copies and goes back to the dock', (tester) async {

@@ -223,6 +223,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get textCopied => '글자를 복사했어요';
 
   @override
+  String get textDetails => '자세히';
+
+  @override
+  String get textDetailsTitle => '복사한 글자';
+
+  @override
   String get textNotFound => '글자를 찾지 못했어요';
 
   @override

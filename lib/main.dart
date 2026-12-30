@@ -23,6 +23,7 @@ import 'app_identity.dart';
 import 'capture/capture_controller.dart';
 import 'capture/capture_service.dart';
 import 'capture/text_copy_message.dart';
+import 'viewer/copied_text_view.dart';
 import 'dock/capture_thumb.dart';
 import 'dev/demo_hooks.dart';
 import 'dev/demo_runner.dart';
@@ -434,9 +435,13 @@ class _HomeScreenState extends State<HomeScreen> {
     ScaffoldMessenger.maybeOf(context)
       ?..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(textCopyMessage(AppLocalizations.of(context), notice.status)),
+        content: TextCopySummary(notice: notice),
+        action: notice.text.isEmpty
+            ? null
+            : SnackBarAction(label: AppLocalizations.of(context).textDetails, onPressed: () => _showText(notice.text)),
+        persist: false, // 단추가 있어도 시간이 지나면 사라진다
         // 읽는 중 안내는 결과가 나와 바뀔 때까지 둔다.
-        duration: notice.status == TextCopyStatus.reading ? const Duration(minutes: 1) : const Duration(seconds: 3),
+        duration: notice.duration ?? const Duration(minutes: 1),
       ));
   }
 
@@ -525,11 +530,19 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 편집기나 플레이어를 연다. 독이나 트레이에서 왔다면 창을 일반 크기로 바꾸고, 닫을 때 되돌린다.
   /// 잠깐 바뀐 모드는 설정에 저장하지 않는다.
   Future<void> _open(CaptureItem item) async {
-    if (_viewBusy || _transitioning || _session?.content.itemId == item.id) return;
+    if (_session?.content.itemId == item.id) return;
+    await _openContent(() => _load(item));
+  }
+
+  /// 방금 복사한 글 전체를 보여 준다. 여닫는 방식은 [_open]과 같다.
+  Future<void> _showText(String text) => _openContent(() async => CopiedTextContent(text));
+
+  Future<void> _openContent(Future<ViewerContent?> Function() load) async {
+    if (_viewBusy || _transitioning) return;
     _viewBusy = true;
     try {
       // 그림을 먼저 읽어 두어야 빈 화면이 비치지 않는다.
-      final content = await _load(item);
+      final content = await load();
       if (content == null) {
         // 독은 창이 작아서 알림을 띄울 자리가 없다.
         if (mounted && !_dock) {
@@ -717,6 +730,11 @@ class _HomeScreenState extends State<HomeScreen> {
             onSave: () async => await _captures.save(playback.item) != null,
             onFrameToImage: () => _addFrame(playback),
           ),
+        final CopiedTextContent copied => CopiedTextView(
+            key: ObjectKey(copied),
+            text: copied.text,
+            onClose: () => _close(apply: false),
+          ),
         final other => throw StateError('unknown viewer content: $other'),
       };
     }
@@ -728,6 +746,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onExpand: _exitDock,
         collapsed: _collapsed,
         onToggleCollapsed: _toggleCollapsed,
+        onShowText: _showText,
       );
     }
     final l10n = AppLocalizations.of(context);

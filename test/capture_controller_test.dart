@@ -186,6 +186,7 @@ void main() {
       final (controller, service) = await run(const RecognizedText([RecognizedLine('안녕 Hello', []), RecognizedLine('둘째 줄 ', [])]));
       expect(service.copiedTexts, ['안녕 Hello\n둘째 줄']);
       expect(controller.textCopied.value!.status, TextCopyStatus.copied);
+      expect(controller.textCopied.value!.preview, '안녕 Hello\n둘째 줄');
       expect(controller.items, isEmpty);
       expect(service.copied, isEmpty);
       expect(controller.busy, isFalse);

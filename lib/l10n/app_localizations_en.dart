@@ -232,6 +232,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textCopied => 'Text copied';
 
   @override
+  String get textDetails => 'Details';
+
+  @override
+  String get textDetailsTitle => 'Copied text';
+
+  @override
   String get textNotFound => 'No text found';
 
   @override

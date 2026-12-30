@@ -141,6 +141,8 @@
   "thumbCopyText": "Copy text",
   "textReading": "Reading text…",
   "textCopied": "Text copied",
+  "textDetails": "Details",
+  "textDetailsTitle": "Copied text",
   "textNotFound": "No text found",
   "textKoreanMissing": "Add Korean in Windows language settings",
   "textFailed": "Couldn't read the text",

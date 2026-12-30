@@ -30,9 +30,31 @@ enum TextCopyStatus {
 
 /// 글자 복사의 알림. 같은 결과가 이어져도 새 객체라서 다시 알린다.
 class TextCopyNotice {
-  TextCopyNotice(this.status);
+  TextCopyNotice(this.status, {this.text = ''}) : preview = _shorten(text);
 
   final TextCopyStatus status;
+
+  /// 복사한 글 전체([TextCopyStatus.copied]일 때). "자세히"가 보여 준다.
+  final String text;
+
+  /// [text]의 앞부분. 줄바꿈은 그대로다.
+  final String preview;
+
+  /// 화면에 보여 줄 만큼만 둔다. 넘치는 줄은 화면이 자른다.
+  static const _maxPreview = 200;
+
+  static String _shorten(String text) =>
+      text.runes.length <= _maxPreview ? text : '${String.fromCharCodes(text.runes.take(_maxPreview))}…';
+
+  /// 한 줄로 이은 [preview].
+  String get previewLine => preview.replaceAll(RegExp(r'\s+'), ' ');
+
+  /// 보여 주는 시간. 복사한 글은 읽고 "자세히"를 누를 수 있게 더 오래 둔다. null이면 다음 알림이 올 때까지.
+  Duration? get duration => switch (status) {
+        TextCopyStatus.reading => null,
+        TextCopyStatus.copied => const Duration(seconds: 6),
+        _ => const Duration(milliseconds: 2500),
+      };
 }
 
 /// 캡처 목록과 현재 모드를 들고 있다. 독과 홈 화면이 같은 것을 본다.
@@ -290,11 +312,13 @@ class CaptureController extends ChangeNotifier {
   /// [png]의 글자를 읽어 클립보드에 넣고 결과를 [textCopied]로 알린다. 글자가 없으면 클립보드는 그대로 둔다.
   Future<void> copyTextFrom(Uint8List png) async {
     TextCopyStatus outcome;
+    var copied = '';
     final slow = Timer(readingNoticeDelay, () => textCopied.value = TextCopyNotice(TextCopyStatus.reading));
     try {
       final recognized = await _service.recognizeText(png);
       final text = recognized.text;
       if (text.isNotEmpty) await _service.copyText(text);
+      copied = text;
       outcome = recognized.koreanMissing
           ? TextCopyStatus.koreanMissing
           : text.isEmpty
@@ -306,7 +330,7 @@ class CaptureController extends ChangeNotifier {
     } finally {
       slow.cancel();
     }
-    textCopied.value = TextCopyNotice(outcome);
+    textCopied.value = TextCopyNotice(outcome, text: outcome == TextCopyStatus.copied ? copied : '');
   }
 
   /// [png]의 글자와 위치를 읽는다 (편집기의 찾기).
