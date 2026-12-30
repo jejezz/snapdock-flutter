@@ -50,7 +50,14 @@ abstract final class DockWindow {
 
   static const _channel = MethodChannel('art.zoomon.snapdock/capture');
 
+  /// 지금 창이 독 모양인가. 아직 [enter]·[exit]를 부르지 않았으면 null.
+  static bool? docked;
+
+  /// 일반 창으로 돌아온 직후에 부른다. 제목 표시줄을 다시 칠한다 (title-bar.md §5).
+  static VoidCallback? onExited;
+
   static Future<void> enter(Size size, {DockAnchor anchor = DockAnchor.topCenter}) async {
+    docked = true;
     await windowManager.setMinimumSize(const Size(100, 40));
     await windowManager.setResizable(false);
     await windowManager.setAlwaysOnTop(true);
@@ -149,6 +156,8 @@ abstract final class DockWindow {
     }
     await windowManager.setAlwaysOnTop(false);
     await windowManager.setTitleBarStyle(TitleBarStyle.normal);
+    docked = false;
+    onExited?.call();
     await windowManager.setResizable(true);
     // 최소 크기를 먼저 올리면 작은 독 창이 왼쪽 위 기준으로 960px까지 늘어나 오른쪽으로 쏠린다.
     // 그래서 크기와 위치를 먼저 정하고 최소 크기는 마지막에 건다.

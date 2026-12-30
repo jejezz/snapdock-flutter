@@ -8,7 +8,6 @@ import '../capture/capture_service.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
-import '../window/focus_tint.dart';
 import 'playback.dart';
 
 /// `1:05` 모양.
@@ -113,7 +112,6 @@ class _PlayerViewState extends State<PlayerView> {
             final size = playback.size;
             return Scaffold(
               appBar: AppBar(
-                flexibleSpace: const FocusTint(),
                 leading: IconButton(tooltip: '${l10n.editorBack} (Esc)', icon: const AppIcon(AppIcons.back), onPressed: widget.onClose),
                 title: Row(
                   children: [

@@ -77,3 +77,7 @@ conventions-v1 — jejezz/application-release-templates (`conventions/README.md`
   - 모니터마다 배율(Retina/비Retina)이 달라도 잘린 이미지 크기가 배지 숫자와 맞는다.
   - 녹화 영역이 보조 모니터에서도 고른 위치와 같다.
 - 영역 녹화, 창 녹화, GIF 화질은 macOS에서 직접 확인했다(모니터 하나).
+
+## 제목 표시줄과 앱 바
+
+- 공통 규약 `conventions/title-bar.md` 적용(2026-12-30). OS가 그리는 제목 표시줄을 바로 아래 앱 바와 같은 색으로 잇고, 창 테두리는 구분선 색을 그 위에 섞어 그린다(`lib/window/title_bar_style.dart`, `windows/runner/title_bar.*`, `MainFlutterWindow.swift`의 `TitleBarStyle`). 제목은 숨기고 첫 화면 앱 바에 아이콘과 앱 이름을 둔다(`lib/window/app_bar_title.dart`). 틀 없는 독 창에는 칠하지 않고, 독에서 나오면 `DockWindow.onExited`가 다시 칠한다(`setTitleBarStyle`이 값을 되돌리므로). macOS는 **미확인**. `FocusTint`는 다시 넣지 않는다.
