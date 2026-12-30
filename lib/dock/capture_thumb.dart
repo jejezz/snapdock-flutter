@@ -31,6 +31,7 @@ class CaptureThumb extends StatefulWidget {
   final ValueChanged<String?>? onHint;
 
   /// 올렸을 때 왼쪽 위에 열기 단추(사진은 연필, GIF는 ▶)를 보일지. 독의 작은 썸네일에는 두지 않는다.
+  /// 읽은 글자가 있으면 이때는 그림 밑에 글을, 아니면 모서리에 배지를 단다.
   final bool showOpenButton;
 
   @override
@@ -110,7 +111,8 @@ class _CaptureThumbState extends State<CaptureThumb> {
       ),
       items: [
         PopupMenuItem(value: 'copy', child: Text(l10n.thumbCopy)),
-        if (_isImage) PopupMenuItem(value: 'text', child: Text(l10n.thumbCopyText)),
+        if (_isImage) PopupMenuItem(value: 'text', child: Text(widget.item.text == null ? l10n.thumbReadText : l10n.thumbCopyText)),
+        if (widget.item.text != null) PopupMenuItem(value: 'showText', child: Text(l10n.thumbShowText)),
         PopupMenuItem(value: 'open', child: Text(_openLabel(l10n))),
         PopupMenuItem(value: 'save', child: Text(l10n.thumbSave)),
         if (widget.item.isEdited) PopupMenuItem(value: 'revert', child: Text(l10n.thumbRevert)),
@@ -122,6 +124,8 @@ class _CaptureThumbState extends State<CaptureThumb> {
         await _copy();
       case 'text':
         await widget.controller.copyText(widget.item);
+      case 'showText':
+        if (widget.item.text case final text?) widget.controller.requestText(text);
       case 'open':
         widget.controller.requestOpen(widget.item);
       case 'save':
@@ -140,7 +144,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
     final tile = _buildTile(context);
     final viewSize = MediaQuery.sizeOf(context);
     final item = widget.item;
-    return Draggable<CaptureItem>(
+    final thumb = Draggable<CaptureItem>(
       data: item,
       onDragUpdate: (details) => FlutterDragOut.maybeStartOnExit(
         details.globalPosition,
@@ -153,6 +157,21 @@ class _CaptureThumbState extends State<CaptureThumb> {
       ),
       childWhenDragging: Opacity(opacity: 0.35, child: tile),
       child: tile,
+    );
+    final text = item.text;
+    if (text == null || !widget.showOpenButton) return thumb;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        thumb,
+        const SizedBox(height: AppSpacing.xs),
+        _TextCaption(
+          width: widget.width,
+          text: text,
+          onShow: () => widget.controller.requestText(text),
+          onCopy: () => widget.controller.copyText(item),
+        ),
+      ],
     );
   }
 
@@ -173,10 +192,13 @@ class _CaptureThumbState extends State<CaptureThumb> {
       CaptureKind.video => AppColors.accent,
       CaptureKind.gif => AppColors.success,
     };
+    final text = widget.item.text;
+    // 독에서는 그림 밑의 설명 줄이 읽은 글을 보여 준다.
+    final hint = text == null ? l10n.thumbCopy : '${l10n.thumbCopy} · ${TextCopyNotice.oneLine(text)}';
     return MouseRegion(
       onEnter: (_) {
         setState(() => _hover = true);
-        widget.onHint?.call(l10n.thumbCopy);
+        widget.onHint?.call(hint);
       },
       onExit: (_) {
         setState(() => _hover = false);
@@ -213,6 +235,19 @@ class _CaptureThumbState extends State<CaptureThumb> {
                   bottom: 2,
                   child: _KindBadge(item: widget.item),
                 ),
+              if (text != null && !widget.showOpenButton)
+                Positioned(
+                  right: 2,
+                  bottom: 2,
+                  child: MouseRegion(
+                    onEnter: (_) => widget.onHint?.call(l10n.thumbShowText),
+                    onExit: (_) => widget.onHint?.call(hint),
+                    child: GestureDetector(
+                      onTap: () => widget.controller.requestText(text),
+                      child: const _CornerLabel('T'),
+                    ),
+                  ),
+                ),
               if (_copied)
                 Positioned.fill(
                   child: DecoratedBox(
@@ -244,7 +279,7 @@ class _CaptureThumbState extends State<CaptureThumb> {
                   child: MouseRegion(
                     onEnter: (_) => widget.onHint?.call(l10n.thumbRemove),
                     onExit: (_) => widget.onHint?.call(
-                      widget.onHint == null ? null : l10n.thumbCopy,
+                      widget.onHint == null ? null : hint,
                     ),
                     child: _Badge(
                       icon: AppIcons.close,
@@ -322,7 +357,23 @@ class _KindBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = item.kind == CaptureKind.gif ? 'GIF' : _format(item.duration);
+    return _CornerLabel(item.kind == CaptureKind.gif ? 'GIF' : _format(item.duration));
+  }
+
+  static String _format(Duration? d) {
+    final seconds = ((d?.inMilliseconds ?? 0) / 1000).round();
+    return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+  }
+}
+
+/// 썸네일 오른쪽 아래 모서리의 작은 글자.
+class _CornerLabel extends StatelessWidget {
+  const _CornerLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
       decoration: BoxDecoration(
@@ -340,9 +391,54 @@ class _KindBadge extends StatelessWidget {
       ),
     );
   }
+}
 
-  static String _format(Duration? d) {
-    final seconds = ((d?.inMilliseconds ?? 0) / 1000).round();
-    return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+/// 펼친 창에서 그림 밑에 붙는 읽은 글자 두 줄. 누르면 전체를 보여 주고, 오른쪽 단추는 복사한다.
+class _TextCaption extends StatelessWidget {
+  const _TextCaption({required this.width, required this.text, required this.onShow, required this.onCopy});
+
+  final double width;
+  final String text;
+  final VoidCallback onShow;
+  final VoidCallback onCopy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: width,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Tooltip(
+              message: l10n.thumbShowText,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AppRadius.chip),
+                onTap: onShow,
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child: Text(
+                    TextCopyNotice.oneLine(text),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.thumbCopyText,
+            icon: const AppIcon(AppIcons.copy, size: 14),
+            constraints: const BoxConstraints.tightFor(width: 24, height: 24),
+            padding: EdgeInsets.zero,
+            style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            onPressed: onCopy,
+          ),
+        ],
+      ),
+    );
   }
 }

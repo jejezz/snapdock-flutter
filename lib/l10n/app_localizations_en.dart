@@ -223,7 +223,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thumbCopied => 'Copied';
 
   @override
-  String get thumbCopyText => 'Copy text';
+  String get thumbReadText => 'Read text (OCR)';
+
+  @override
+  String get thumbCopyText => 'Copy the read text';
+
+  @override
+  String get thumbShowText => 'View the read text';
 
   @override
   String get textReading => 'Reading text…';
@@ -235,7 +241,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textDetails => 'Details';
 
   @override
-  String get textDetailsTitle => 'Copied text';
+  String get textDetailsTitle => 'Text from the image';
 
   @override
   String get textNotFound => 'No text found';

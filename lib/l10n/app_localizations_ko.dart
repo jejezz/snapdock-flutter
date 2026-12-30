@@ -214,7 +214,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get thumbCopied => '복사됨';
 
   @override
-  String get thumbCopyText => '글자 복사';
+  String get thumbReadText => '글씨읽기(OCR)';
+
+  @override
+  String get thumbCopyText => '읽은 글씨 복사';
+
+  @override
+  String get thumbShowText => '읽은 글씨 보기';
 
   @override
   String get textReading => '글자를 읽는 중…';
@@ -226,7 +232,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get textDetails => '자세히';
 
   @override
-  String get textDetailsTitle => '복사한 글자';
+  String get textDetailsTitle => '읽은 글씨';
 
   @override
   String get textNotFound => '글자를 찾지 못했어요';

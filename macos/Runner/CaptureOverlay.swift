@@ -508,7 +508,7 @@ private final class OverlayView: NSView {
       views.append(makeGIFButton())
       views.append(separator())
       views.append(makeButton("pencil", label: "편집", action: #selector(editTapped)))
-      views.append(makeButton("text.viewfinder", label: "글자 복사", action: #selector(textTapped)))
+      views.append(makeButton("text.viewfinder", label: "글씨읽기(OCR)", action: #selector(textTapped)))
       views.append(makeButton("doc.on.doc", label: "복사", action: #selector(copyTapped)))
       views.append(makeButton("arrow.down.to.line", label: "저장", action: #selector(saveTapped)))
     }

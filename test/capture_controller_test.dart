@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:snapdock/capture/capture_controller.dart';
 import 'package:snapdock/capture/capture_service.dart';
 import 'package:snapdock/capture/recognized_text.dart';
+import 'package:snapdock/editor/edit_document.dart';
 
 class _FakeService extends CaptureService {
   _FakeService(this.results);
@@ -182,13 +183,18 @@ void main() {
       return (controller, service);
     }
 
-    test('copies the lines and leaves no item in the dock', () async {
+    test('copies the lines and keeps the picture with its text', () async {
       final (controller, service) = await run(const RecognizedText([RecognizedLine('안녕 Hello', []), RecognizedLine('둘째 줄 ', [])]));
       expect(service.copiedTexts, ['안녕 Hello\n둘째 줄']);
       expect(controller.textCopied.value!.status, TextCopyStatus.copied);
       expect(controller.textCopied.value!.preview, '안녕 Hello\n둘째 줄');
-      expect(controller.items, isEmpty);
+      expect(controller.items.single.text, '안녕 Hello\n둘째 줄');
       expect(service.copied, isEmpty);
+
+      await controller.flush();
+      final restarted = CaptureController(_FakeService([]), storeDir: dir);
+      await restarted.load();
+      expect(restarted.items.single.text, '안녕 Hello\n둘째 줄');
       expect(controller.busy, isFalse);
     });
 
@@ -196,6 +202,7 @@ void main() {
       final (controller, service) = await run(const RecognizedText([]));
       expect(service.copiedTexts, isEmpty);
       expect(controller.textCopied.value!.status, TextCopyStatus.notFound);
+      expect(controller.items, isEmpty);
     });
 
     test('points to the missing Korean component but still copies what was read', () async {
@@ -225,7 +232,17 @@ void main() {
       await controller.capture();
       await controller.copyText(controller.items.single);
       expect(service.copiedTexts, ['x']);
-      expect(controller.items.length, 1);
+      expect(controller.items.single.text, 'x');
+
+      // 두 번째부터는 다시 읽지 않는다.
+      service.recognized = null;
+      await controller.copyText(controller.items.single);
+      expect(service.copiedTexts, ['x', 'x']);
+      expect(controller.textCopied.value!.status, TextCopyStatus.copied);
+
+      // 그림을 편집하면 글이 맞지 않을 수 있어 비운다.
+      controller.applyEdit(1, const EditDocument(), Uint8List(1), width: 1, height: 1);
+      expect(controller.items.single.text, isNull);
     });
   });
 

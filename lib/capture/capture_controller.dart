@@ -47,7 +47,9 @@ class TextCopyNotice {
       text.runes.length <= _maxPreview ? text : '${String.fromCharCodes(text.runes.take(_maxPreview))}…';
 
   /// 한 줄로 이은 [preview].
-  String get previewLine => preview.replaceAll(RegExp(r'\s+'), ' ');
+  String get previewLine => oneLine(preview);
+
+  static String oneLine(String text) => text.replaceAll(RegExp(r'\s+'), ' ');
 
   /// 보여 주는 시간. 복사한 글은 읽고 "자세히"를 누를 수 있게 더 오래 둔다. null이면 다음 알림이 올 때까지.
   Duration? get duration => switch (status) {
@@ -83,6 +85,9 @@ class CaptureController extends ChangeNotifier {
   /// 항목을 열어(편집기·플레이어) 달라는 요청을 받는 곳 (홈 화면).
   ValueChanged<CaptureItem>? onOpenRequested;
 
+  /// 읽은 글 전체를 보여 달라는 요청을 받는 곳 (홈 화면).
+  ValueChanged<String>? onTextRequested;
+
   /// 화면 밖에서 일어난 복사(편집 완료)를 썸네일의 체크로 알린다.
   final copied = ValueNotifier<CopyNotice?>(null);
 
@@ -113,7 +118,7 @@ class CaptureController extends ChangeNotifier {
           if (!File(item.path).existsSync() || !File(item.previewPath).existsSync()) continue;
           // 원본이 사라진 편집 항목은 지금 결과를 원본으로 삼는다.
           final original = item.original;
-          loaded.add(original == null || File(original.path).existsSync() ? item : _withoutEdit(item, item.path, item.width, item.height));
+          loaded.add(original == null || File(original.path).existsSync() ? item : _withoutEdit(item, item.path, item.width, item.height, text: item.text));
         } catch (_) {
           // 깨진 항목은 건너뛴다.
         }
@@ -159,7 +164,7 @@ class CaptureController extends ChangeNotifier {
     _busy = true;
     notifyListeners();
     CaptureItem? toEdit;
-    Uint8List? toRead;
+    CaptureResult? toRead;
     try {
       final result = await _service.captureRegion(shape: _shape);
       if (_permissionDenied) _permissionDenied = false;
@@ -167,8 +172,7 @@ class CaptureController extends ChangeNotifier {
       // 화면 전체는 일회성 동작이라 다음 모드로 기억하지 않는다.
       if (result.shape != CaptureShape.screen) _shape = result.shape;
       if (result.action == CaptureAction.text) {
-        // 글자만 복사하고 독에는 항목을 남기지 않는다.
-        toRead = result.png;
+        toRead = result;
         return;
       }
       final item = _add(result);
@@ -183,12 +187,20 @@ class CaptureController extends ChangeNotifier {
     } finally {
       _busy = false;
       notifyListeners();
-      if (toRead != null) unawaited(copyTextFrom(toRead));
+      if (toRead != null) unawaited(_captureText(toRead));
     }
     if (toEdit != null) requestOpen(toEdit);
   }
 
-  CaptureItem _add(CaptureResult result) {
+  /// 글자를 읽어 복사하고, 찾았으면 그림과 글을 한 항목으로 남긴다. 다시 볼 때 또 읽지 않아도 된다.
+  Future<void> _captureText(CaptureResult result) async {
+    final text = await copyTextFrom(result.png);
+    if (text == null) return;
+    _add(result, text: text);
+    notifyListeners();
+  }
+
+  CaptureItem _add(CaptureResult result, {String? text}) {
     final id = _nextId++;
     storeDir.createSync(recursive: true);
     final String path;
@@ -214,6 +226,7 @@ class CaptureController extends ChangeNotifier {
         createdAt: DateTime.now(),
         duration: result.durationMs == null ? null : Duration(milliseconds: result.durationMs!),
         savedPath: result.kind == CaptureKind.image ? result.savedPath : null,
+        text: text,
     );
     _items.insert(0, item);
     while (_items.length > maxItems) {
@@ -233,6 +246,8 @@ class CaptureController extends ChangeNotifier {
   CaptureItem? itemById(int id) => _items.where((i) => i.id == id).firstOrNull;
 
   void requestOpen(CaptureItem item) => onOpenRequested?.call(item);
+
+  void requestText(String text) => onTextRequested?.call(text);
 
   void announceCopied(int id) => copied.value = CopyNotice(id);
 
@@ -282,7 +297,7 @@ class CaptureController extends ChangeNotifier {
     return next;
   }
 
-  static CaptureItem _withoutEdit(CaptureItem item, String path, int width, int height) => CaptureItem(
+  static CaptureItem _withoutEdit(CaptureItem item, String path, int width, int height, {String? text}) => CaptureItem(
         id: item.id,
         kind: item.kind,
         path: path,
@@ -292,6 +307,7 @@ class CaptureController extends ChangeNotifier {
         shape: item.shape,
         createdAt: item.createdAt,
         revision: item.revision,
+        text: text,
       );
 
   /// 디버그 빌드 전용: README 데모에서 방금 캡처한 것처럼 PNG 한 장을 목록에 올린다.
@@ -310,7 +326,8 @@ class CaptureController extends ChangeNotifier {
   Future<VideoFrame?> videoFrame(String path, Duration position) => _service.frameAt(path, position);
 
   /// [png]의 글자를 읽어 클립보드에 넣고 결과를 [textCopied]로 알린다. 글자가 없으면 클립보드는 그대로 둔다.
-  Future<void> copyTextFrom(Uint8List png) async {
+  /// 온전히 읽었으면 그 글을 돌려준다. 한국어 구성 요소가 없어 일부만 읽었을 수 있으면 null이다.
+  Future<String?> copyTextFrom(Uint8List png) async {
     TextCopyStatus outcome;
     var copied = '';
     final slow = Timer(readingNoticeDelay, () => textCopied.value = TextCopyNotice(TextCopyStatus.reading));
@@ -330,14 +347,33 @@ class CaptureController extends ChangeNotifier {
     } finally {
       slow.cancel();
     }
-    textCopied.value = TextCopyNotice(outcome, text: outcome == TextCopyStatus.copied ? copied : '');
+    final complete = outcome == TextCopyStatus.copied;
+    textCopied.value = TextCopyNotice(outcome, text: complete ? copied : '');
+    return complete ? copied : null;
   }
 
   /// [png]의 글자와 위치를 읽는다 (편집기의 찾기).
   Future<RecognizedText> recognizeText(Uint8List png) => _service.recognizeText(png);
 
-  /// 이미지 항목의 글자를 복사한다.
-  Future<void> copyText(CaptureItem item) async => copyTextFrom(await File(item.path).readAsBytes());
+  /// 이미지 항목의 글자를 복사한다. 처음이면 읽어서 항목에 적어 두고, 다음부터는 적어 둔 글을 쓴다.
+  Future<void> copyText(CaptureItem item) async {
+    final known = item.text;
+    if (known != null) {
+      await copyPlainText(known);
+      textCopied.value = TextCopyNotice(TextCopyStatus.copied, text: known);
+      return;
+    }
+    final text = await copyTextFrom(await File(item.path).readAsBytes());
+    if (text == null) return;
+    // 읽는 동안 지웠거나 편집했으면 적지 않는다.
+    final index = _items.indexWhere((i) => i.id == item.id && i.path == item.path);
+    if (index < 0) return;
+    _items[index] = _items[index].withText(text);
+    _persist();
+    notifyListeners();
+  }
+
+  Future<void> copyPlainText(String text) => _service.copyText(text);
 
   Future<void> copy(CaptureItem item) async {
     if (item.kind == CaptureKind.image) {

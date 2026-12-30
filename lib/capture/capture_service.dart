@@ -56,6 +56,7 @@ class CaptureItem {
     this.original,
     this.edit,
     this.revision = 0,
+    this.text,
   });
 
   final int id;
@@ -82,7 +83,27 @@ class CaptureItem {
   /// 편집 결과 파일 이름에 붙는 번호. 늘기만 한다 (같은 이름을 다시 쓰면 썸네일 캐시가 옛 그림을 보여 준다).
   final int revision;
 
+  /// 그림에서 읽은 글자. 글자 복사를 한 항목만 가진다. 그림을 편집하면 맞지 않을 수 있어 비운다.
+  final String? text;
+
   bool get isEdited => edit != null;
+
+  CaptureItem withText(String text) => CaptureItem(
+        id: id,
+        kind: kind,
+        path: path,
+        previewPath: previewPath,
+        width: width,
+        height: height,
+        shape: shape,
+        createdAt: createdAt,
+        duration: duration,
+        savedPath: savedPath,
+        original: original,
+        edit: edit,
+        revision: revision,
+        text: text,
+      );
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -98,6 +119,7 @@ class CaptureItem {
         if (original != null) 'original': original!.toJson(),
         if (edit != null) 'edit': edit!.toJson(),
         if (revision > 0) 'revision': revision,
+        if (text != null) 'text': text,
       };
 
   static CaptureItem fromJson(Map<String, Object?> json) => CaptureItem(
@@ -114,6 +136,7 @@ class CaptureItem {
         original: json['original'] == null ? null : OriginalImage.fromJson((json['original']! as Map).cast<String, Object?>()),
         edit: json['edit'] == null ? null : EditDocument.fromJson((json['edit']! as Map).cast<String, Object?>()),
         revision: json['revision'] as int? ?? 0,
+        text: json['text'] as String?,
       );
 }
 

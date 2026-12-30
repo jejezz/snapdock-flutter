@@ -23,7 +23,6 @@ class DockView extends StatefulWidget {
     required this.onExpand,
     required this.collapsed,
     required this.onToggleCollapsed,
-    this.onShowText,
   });
 
   final CaptureController controller;
@@ -34,9 +33,6 @@ class DockView extends StatefulWidget {
   /// 알약 모양으로 접은 상태.
   final bool collapsed;
   final VoidCallback onToggleCollapsed;
-
-  /// 방금 복사한 글 전체를 보여 준다 (알림의 "자세히").
-  final ValueChanged<String>? onShowText;
 
   @override
   State<DockView> createState() => _DockViewState();
@@ -198,7 +194,7 @@ class _DockViewState extends State<DockView> {
                     child: Padding(
                       padding: const EdgeInsets.only(left: 26),
                       child: switch (_notice.value) {
-                        final notice? when notice.preview.isNotEmpty => _CopiedText(notice: notice, onDetails: widget.onShowText),
+                        final notice? when notice.preview.isNotEmpty => _CopiedText(notice: notice, onDetails: controller.requestText),
                         final notice => Text(
                           notice != null
                               ? textCopyMessage(l10n, notice.status)
@@ -254,7 +250,7 @@ extension on _DockViewState {
                     valueListenable: _notice,
                     // 복사한 글이 있으면 잠깐 알약 전체를 그 글에 내준다.
                     builder: (context, notice, content) =>
-                        notice != null && notice.preview.isNotEmpty ? _CopiedText(notice: notice, onDetails: widget.onShowText) : content!,
+                        notice != null && notice.preview.isNotEmpty ? _CopiedText(notice: notice, onDetails: controller.requestText) : content!,
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -299,8 +295,8 @@ class _CopiedText extends StatelessWidget {
 
   final TextCopyNotice notice;
 
-  /// 글 전체를 보여 준다. null이면 단추가 없다.
-  final ValueChanged<String>? onDetails;
+  /// 글 전체를 보여 준다.
+  final ValueChanged<String> onDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -319,18 +315,17 @@ class _CopiedText extends StatelessWidget {
               style: TextStyle(fontSize: 11, color: scheme.onSurface),
             ),
           ),
-          if (onDetails case final onDetails?)
-            InkWell(
-              borderRadius: BorderRadius.circular(AppRadius.chip),
-              onTap: () => onDetails(notice.text),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Text(
-                  AppLocalizations.of(context).textDetails,
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: scheme.primary),
-                ),
+          InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.chip),
+            onTap: () => onDetails(notice.text),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                AppLocalizations.of(context).textDetails,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: scheme.primary),
               ),
             ),
+          ),
         ],
       ),
     );

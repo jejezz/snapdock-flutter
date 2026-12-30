@@ -443,11 +443,23 @@ abstract class AppLocalizations {
   /// **'복사됨'**
   String get thumbCopied;
 
+  /// No description provided for @thumbReadText.
+  ///
+  /// In ko, this message translates to:
+  /// **'글씨읽기(OCR)'**
+  String get thumbReadText;
+
   /// No description provided for @thumbCopyText.
   ///
   /// In ko, this message translates to:
-  /// **'글자 복사'**
+  /// **'읽은 글씨 복사'**
   String get thumbCopyText;
+
+  /// No description provided for @thumbShowText.
+  ///
+  /// In ko, this message translates to:
+  /// **'읽은 글씨 보기'**
+  String get thumbShowText;
 
   /// No description provided for @textReading.
   ///
@@ -470,7 +482,7 @@ abstract class AppLocalizations {
   /// No description provided for @textDetailsTitle.
   ///
   /// In ko, this message translates to:
-  /// **'복사한 글자'**
+  /// **'읽은 글씨'**
   String get textDetailsTitle;
 
   /// No description provided for @textNotFound.

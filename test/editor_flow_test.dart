@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:snapdock/capture/capture_controller.dart';
 import 'package:snapdock/capture/capture_service.dart';
+import 'package:snapdock/capture/recognized_text.dart';
 import 'package:snapdock/dock/capture_thumb.dart';
 import 'package:snapdock/dock/dock_view.dart';
 import 'package:snapdock/editor/annotation.dart';
@@ -68,6 +69,17 @@ class _FakeService extends CaptureService {
     framesAsked.add((path, position));
     return framesWork ? VideoFrame(png: png, width: 640, height: 360) : null;
   }
+
+  /// 그림에서 읽히는 글. null이면 인식이 실패한다.
+  String? text;
+  final copiedTexts = <String>[];
+
+  @override
+  Future<RecognizedText> recognizeText(Uint8List png) async =>
+      RecognizedText([RecognizedLine(text ?? (throw StateError('ocr')), const [])]);
+
+  @override
+  Future<void> copyText(String text) async => copiedTexts.add(text);
 
   @override
   Future<void> copyFile(String path) async => copiedFiles.add(path);
@@ -186,6 +198,39 @@ void main() {
       expect(find.byType(CopiedTextView), findsNothing);
       expect(find.byType(DockView), dock ? findsOneWidget : findsNothing);
       expect(settings.dockMode, dock);
+    });
+  }
+
+  for (final dock in [true, false]) {
+    testWidgets('read text stays with the picture in the ${dock ? 'dock' : 'window'} and can be viewed and copied again', (tester) async {
+      await start(tester, dock: dock);
+      await tester.runAsync(() async {
+        service.text = '안녕\nHello';
+        captures.addImage(service.png, width: 40, height: 20);
+        await captures.copyText(captures.items.single);
+      });
+      await settle(tester);
+      service
+        ..text = null // 이제 다시 읽으면 실패한다
+        ..copiedTexts.clear();
+
+      if (!dock) {
+        await tester.tap(find.byTooltip('읽은 글씨 복사'));
+        await brief(tester);
+        expect(service.copiedTexts, ['안녕\nHello']);
+      }
+      await tester.tap(find.text(dock ? 'T' : '안녕 Hello'));
+      await settle(tester);
+      expect(find.byType(CopiedTextView), findsOneWidget);
+      service.copiedTexts.clear();
+      await tester.tap(find.widgetWithText(OutlinedButton, '복사'));
+      await brief(tester);
+      expect(service.copiedTexts, ['안녕\nHello']);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(find.byType(DockView), dock ? findsOneWidget : findsNothing);
+      expect(captures.items.single.text, '안녕\nHello');
     });
   }
 

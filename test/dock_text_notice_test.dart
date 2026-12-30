@@ -15,7 +15,7 @@ void main() {
   final shown = <String>[];
 
   Future<void> pumpDock(WidgetTester tester, {required bool collapsed}) async {
-    controller = CaptureController(CaptureService(), storeDir: Directory.systemTemp);
+    controller = CaptureController(CaptureService(), storeDir: Directory.systemTemp)..onTextRequested = shown.add;
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ko'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -27,7 +27,6 @@ void main() {
         onExpand: () {},
         collapsed: collapsed,
         onToggleCollapsed: () {},
-        onShowText: shown.add,
       ),
     ));
   }

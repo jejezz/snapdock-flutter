@@ -867,7 +867,7 @@ void Overlay::DrawToolbar(Graphics& g) {
       case kBtnVideo: label = L"영상 녹화 (최대 " + std::to_wstring(CaptureConfig::max_seconds) + L"초)"; break;
       case kBtnGif: label = L"GIF 녹화 (최대 " + std::to_wstring(CaptureConfig::max_seconds) + L"초)"; break;
       case kBtnEdit: label = L"편집"; break;
-      case kBtnText: label = L"글자 복사"; break;
+      case kBtnText: label = L"글씨읽기(OCR)"; break;
       case kBtnCopy: label = L"복사"; break;
       case kBtnSave: label = L"저장"; break;
       case kBtnClose: label = L"닫기"; break;

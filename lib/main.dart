@@ -398,6 +398,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _captures.addListener(_onCapturesChanged);
     _captures.textCopied.addListener(_onTextCopied);
     _captures.onOpenRequested = (item) => unawaited(_open(item));
+    _captures.onTextRequested = _showText;
     if (kDebugMode) {
       DemoHooks.cycleDockSize = _cycleDockSize;
       DemoHooks.toggleCollapsed = _toggleCollapsed;
@@ -418,6 +419,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _captures.removeListener(_onCapturesChanged);
     _captures.textCopied.removeListener(_onTextCopied);
     _captures.onOpenRequested = null;
+    _captures.onTextRequested = null;
     _session?.content.dispose();
     DemoHooks.cycleDockSize = null;
     DemoHooks.toggleCollapsed = null;
@@ -733,6 +735,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final CopiedTextContent copied => CopiedTextView(
             key: ObjectKey(copied),
             text: copied.text,
+            onCopy: () => _captures.copyPlainText(copied.text),
             onClose: () => _close(apply: false),
           ),
         final other => throw StateError('unknown viewer content: $other'),
@@ -746,7 +749,6 @@ class _HomeScreenState extends State<HomeScreen> {
         onExpand: _exitDock,
         collapsed: _collapsed,
         onToggleCollapsed: _toggleCollapsed,
-        onShowText: _showText,
       );
     }
     final l10n = AppLocalizations.of(context);
