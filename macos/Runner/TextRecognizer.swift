@@ -16,18 +16,37 @@ enum TextRecognizer {
           let image = flatten(decoded)
     else { throw Failure.badImage }
 
-    let request = VNRecognizeTextRequest()
-    request.recognitionLevel = .accurate
-    request.recognitionLanguages = ["ko-KR", "en-US"]
-    request.usesLanguageCorrection = true
-    try VNImageRequestHandler(cgImage: image).perform([request])
+    let observations: [VNRecognizedTextObservation]
+    do {
+      observations = try observe(image, cpuOnly: false)
+    } catch {
+      // 앱이 켜진 동안 Vision의 모델 캐시(~/Library/Caches/<번들 ID>)가 지워지면 앱을 다시 켤 때까지 계속 실패한다.
+      // CPU로는 그 캐시 없이도 읽는다.
+      NSLog("Snapdock: text recognition failed, retrying on the CPU: \(error)")
+      observations = try observe(image, cpuOnly: true)
+    }
 
     let size = CGSize(width: image.width, height: image.height)
-    let lines: [[String: Any]] = (request.results ?? []).compactMap { observation in
+    let lines: [[String: Any]] = observations.compactMap { observation in
       guard let candidate = observation.topCandidates(1).first else { return nil }
       return ["text": candidate.string, "words": words(of: candidate, in: size)]
     }
     return ["lines": lines]
+  }
+
+  private static func observe(_ image: CGImage, cpuOnly: Bool) throws -> [VNRecognizedTextObservation] {
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .accurate
+    request.recognitionLanguages = ["ko-KR", "en-US"]
+    request.usesLanguageCorrection = true
+    if cpuOnly {
+      for (stage, devices) in try request.supportedComputeStageDevices {
+        let cpu = devices.first { if case .cpu = $0 { return true } else { return false } }
+        if let cpu { request.setComputeDevice(cpu, for: stage) }
+      }
+    }
+    try VNImageRequestHandler(cgImage: image).perform([request])
+    return request.results ?? []
   }
 
   private static func words(of candidate: VNRecognizedText, in size: CGSize) -> [[String: Any]] {
