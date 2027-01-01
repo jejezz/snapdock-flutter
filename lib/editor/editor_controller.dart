@@ -493,6 +493,7 @@ class EditorController extends ChangeNotifier implements ViewerContent {
 
   void pointerDown(ui.Offset point, {required double tolerance, required double handleRadius}) {
     // 다른 곳을 누르면 쓰던 글자를 먼저 놓는다.
+    final wasEditing = editingText;
     commitText();
     if (dragging) return;
     final target = targetAt(point, tolerance: tolerance, handleRadius: handleRadius);
@@ -515,7 +516,10 @@ class EditorController extends ChangeNotifier implements ViewerContent {
         final kind = _tool.shape!;
         if (kind == ShapeKind.text) {
           // 글자는 끌어서 그리지 않고, 누른 자리에 입력 칸을 연다.
-          startText(point);
+          // 쓰던 중이었다면 이번 누르기는 입력을 끝내기만 한다. 새 칸은 다음 누르기에 연다.
+          if (!wasEditing) return startText(point);
+          _selected = null;
+          notifyListeners();
           return;
         }
         final under = _hitIndex(point, tolerance);

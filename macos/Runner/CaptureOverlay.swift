@@ -3,7 +3,7 @@ import ScreenCaptureKit
 
 /// 영역 선택 오버레이의 결과. `png`는 선택 모양(원형이면 바깥이 투명)으로 잘린 이미지다.
 struct CaptureOutcome {
-  enum Action: String { case copy, save, edit }
+  enum Action: String { case copy, save, edit, text }
   enum Kind: String { case image, video, gif }
 
   let action: Action
@@ -508,6 +508,7 @@ private final class OverlayView: NSView {
       views.append(makeGIFButton())
       views.append(separator())
       views.append(makeButton("pencil", label: "편집", action: #selector(editTapped)))
+      views.append(makeButton("text.viewfinder", label: "글씨읽기(OCR)", action: #selector(textTapped)))
       views.append(makeButton("doc.on.doc", label: "복사", action: #selector(copyTapped)))
       views.append(makeButton("arrow.down.to.line", label: "저장", action: #selector(saveTapped)))
     }
@@ -572,6 +573,7 @@ private final class OverlayView: NSView {
   @objc private func recordVideoTapped() { startRecording(.video) }
   @objc private func recordGIFTapped() { startRecording(.gif) }
   @objc private func editTapped() { confirm(.edit) }
+  @objc private func textTapped() { confirm(.text) }
   @objc private func copyTapped() { confirm(.copy) }
   @objc private func saveTapped() { confirm(.save) }
   @objc private func closeTapped() { onFinish?(nil) }

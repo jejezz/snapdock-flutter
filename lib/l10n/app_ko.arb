@@ -162,6 +162,16 @@
   "capturePermissionOpen": "설정 열기",
   "thumbCopy": "복사",
   "thumbCopied": "복사됨",
+  "thumbReadText": "글씨읽기(OCR)",
+  "thumbCopyText": "읽은 글씨 복사",
+  "thumbShowText": "읽은 글씨 보기",
+  "textReading": "글자를 읽는 중…",
+  "textCopied": "글자를 복사했어요",
+  "textDetails": "자세히",
+  "textDetailsTitle": "읽은 글씨",
+  "textNotFound": "글자를 찾지 못했어요",
+  "textKoreanMissing": "Windows 설정의 언어에서 한국어를 추가하세요",
+  "textFailed": "글자를 읽지 못했어요",
   "thumbRemove": "삭제",
   "thumbSaved": "저장됨",
   "dockShrinkTooltip": "독으로 줄이기",
@@ -311,6 +321,18 @@
   "editorSizeLarge": "크게",
   "editorToolText": "텍스트",
   "editorBackground": "배경",
+  "editorFind": "글자 찾기",
+  "editorFindHint": "찾을 글자",
+  "editorFindCount": "{count}곳",
+  "@editorFindCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "editorFindNone": "맞는 곳이 없어요",
+  "editorFindClose": "찾기 닫기",
   "editorToolMosaic": "모자이크",
   "editorToolBlur": "흐리게",
   "editorStrength": "강도",

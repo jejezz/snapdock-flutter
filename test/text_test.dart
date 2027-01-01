@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:snapdock/capture/capture_controller.dart';
@@ -152,7 +153,10 @@ void main() {
       e.setText('첫째');
       click(e, const ui.Offset(120, 60));
       expect(e.document.shapes.single.text, '첫째');
-      expect(e.textEdit!.anchor, const ui.Offset(120, 60), reason: 'the click also opens the next box');
+      expect(e.editingText, isFalse, reason: 'that click only ends the typing');
+      expect(e.selected, isNull, reason: 'no box is left around the text');
+      click(e, const ui.Offset(120, 60));
+      expect(e.textEdit!.anchor, const ui.Offset(120, 60), reason: 'the next click opens the next box');
       e.setText('둘째');
       e.setTool(EditTool.rect);
       expect(e.document.shapes.map((s) => s.text), ['첫째', '둘째']);
@@ -342,6 +346,70 @@ void main() {
       expect(find.byType(TextField), findsNothing);
       expect(editor.document.shapes.single.style.color, const Color(0xFF378ADD));
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a dashed box shows where to type, goes away on a click elsewhere and comes back on the text', (tester) async {
+      final editor = await open(tester);
+      final key = GlobalKey();
+      await tester.pumpWidget(RepaintBoundary(key: key, child: tester.widget(find.byType(MaterialApp))));
+      await tester.pump();
+
+      /// 화면에 점선의 파란색이 몇 픽셀 있는가 ([area] 안).
+      Future<int> blue(Rect area) async {
+        final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        return (await tester.runAsync(() async {
+          final image = await boundary.toImage();
+          final data = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+          var count = 0;
+          for (var y = area.top.round(); y < area.bottom.round(); y++) {
+            for (var x = area.left.round(); x < area.right.round(); x++) {
+              final at = (y * image.width + x) * 4;
+              if (data.getUint8(at) < 100 && data.getUint8(at + 2) > 200) count++;
+            }
+          }
+          image.dispose();
+          return count;
+        }))!;
+      }
+
+      editor.setTool(EditTool.text);
+      await tester.pump();
+      final center = tester.getCenter(find.byType(EditorCanvas));
+      final picture = Rect.fromCenter(center: center, width: 380, height: 180);
+      expect(await blue(picture), 0);
+
+      // 배경 없이 빈 칸이어도 쓸 자리가 보인다.
+      await tester.tapAt(center);
+      await tester.pump();
+      final empty = tester.getSize(find.byType(TextField));
+      expect(empty.width, greaterThanOrEqualTo(editor.textEdit!.annotation.style.width.fontSize * 4));
+      expect(await blue(picture), greaterThan(50));
+
+      await tester.enterText(find.byType(TextField), '글자');
+      await tester.pump();
+      expect(await blue(picture), greaterThan(50));
+
+      // 그림의 다른 곳을 누르면 글자만 남는다. 새 칸은 열리지 않는다.
+      await tester.tapAt(center - const Offset(150, 60));
+      await tester.pump();
+      expect(find.byType(TextField), findsNothing);
+      expect(editor.document.shapes.single.text, '글자');
+      expect(await blue(picture), 0);
+
+      // 글자를 다시 누르면 칸과 점선이 돌아온다.
+      await tester.tapAt(center + const Offset(8, 8));
+      await tester.pump();
+      expect(find.byType(TextField), findsOneWidget);
+      expect(await blue(picture), greaterThan(50));
+
+      // 선택 도구로 고르기만 해도 점선이 보인다.
+      editor.setTool(EditTool.select);
+      editor.escape();
+      await tester.pump();
+      await tester.tapAt(center + const Offset(8, 8));
+      await tester.pump();
+      expect(editor.editingText, isFalse);
+      expect(await blue(picture), greaterThan(50));
     });
 
     testWidgets('copying or finishing while typing puts the text down first', (tester) async {

@@ -214,6 +214,36 @@ class AppLocalizationsKo extends AppLocalizations {
   String get thumbCopied => '복사됨';
 
   @override
+  String get thumbReadText => '글씨읽기(OCR)';
+
+  @override
+  String get thumbCopyText => '읽은 글씨 복사';
+
+  @override
+  String get thumbShowText => '읽은 글씨 보기';
+
+  @override
+  String get textReading => '글자를 읽는 중…';
+
+  @override
+  String get textCopied => '글자를 복사했어요';
+
+  @override
+  String get textDetails => '자세히';
+
+  @override
+  String get textDetailsTitle => '읽은 글씨';
+
+  @override
+  String get textNotFound => '글자를 찾지 못했어요';
+
+  @override
+  String get textKoreanMissing => 'Windows 설정의 언어에서 한국어를 추가하세요';
+
+  @override
+  String get textFailed => '글자를 읽지 못했어요';
+
+  @override
   String get thumbRemove => '삭제';
 
   @override
@@ -643,6 +673,23 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get editorBackground => '배경';
+
+  @override
+  String get editorFind => '글자 찾기';
+
+  @override
+  String get editorFindHint => '찾을 글자';
+
+  @override
+  String editorFindCount(int count) {
+    return '$count곳';
+  }
+
+  @override
+  String get editorFindNone => '맞는 곳이 없어요';
+
+  @override
+  String get editorFindClose => '찾기 닫기';
 
   @override
   String get editorToolMosaic => '모자이크';

@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -445,6 +442,66 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'복사됨'**
   String get thumbCopied;
+
+  /// No description provided for @thumbReadText.
+  ///
+  /// In ko, this message translates to:
+  /// **'글씨읽기(OCR)'**
+  String get thumbReadText;
+
+  /// No description provided for @thumbCopyText.
+  ///
+  /// In ko, this message translates to:
+  /// **'읽은 글씨 복사'**
+  String get thumbCopyText;
+
+  /// No description provided for @thumbShowText.
+  ///
+  /// In ko, this message translates to:
+  /// **'읽은 글씨 보기'**
+  String get thumbShowText;
+
+  /// No description provided for @textReading.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자를 읽는 중…'**
+  String get textReading;
+
+  /// No description provided for @textCopied.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자를 복사했어요'**
+  String get textCopied;
+
+  /// No description provided for @textDetails.
+  ///
+  /// In ko, this message translates to:
+  /// **'자세히'**
+  String get textDetails;
+
+  /// No description provided for @textDetailsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'읽은 글씨'**
+  String get textDetailsTitle;
+
+  /// No description provided for @textNotFound.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자를 찾지 못했어요'**
+  String get textNotFound;
+
+  /// No description provided for @textKoreanMissing.
+  ///
+  /// In ko, this message translates to:
+  /// **'Windows 설정의 언어에서 한국어를 추가하세요'**
+  String get textKoreanMissing;
+
+  /// No description provided for @textFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자를 읽지 못했어요'**
+  String get textFailed;
 
   /// No description provided for @thumbRemove.
   ///
@@ -1291,6 +1348,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'배경'**
   String get editorBackground;
+
+  /// No description provided for @editorFind.
+  ///
+  /// In ko, this message translates to:
+  /// **'글자 찾기'**
+  String get editorFind;
+
+  /// No description provided for @editorFindHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾을 글자'**
+  String get editorFindHint;
+
+  /// No description provided for @editorFindCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}곳'**
+  String editorFindCount(int count);
+
+  /// No description provided for @editorFindNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞는 곳이 없어요'**
+  String get editorFindNone;
+
+  /// No description provided for @editorFindClose.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾기 닫기'**
+  String get editorFindClose;
 
   /// No description provided for @editorToolMosaic.
   ///

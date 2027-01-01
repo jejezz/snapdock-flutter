@@ -5,14 +5,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../editor/edit_document.dart';
+import 'recognized_text.dart';
 
 /// 전역 캡처 단축키의 표시 문구. 등록은 lib/main.dart(Alt+Shift+S)에서 한다.
 String get captureShortcutLabel => Platform.isMacOS ? '⌥⇧S' : 'Alt+Shift+S';
 
 enum CaptureShape { rect, circle, window, screen }
 
-/// 영역을 고른 뒤 누른 단추. [edit]은 복사·저장 없이 편집기를 연다.
-enum CaptureAction { copy, save, edit }
+/// 영역을 고른 뒤 누른 단추. [edit]은 복사·저장 없이 편집기를 열고, [text]는 글자만 읽어 복사한다.
+enum CaptureAction { copy, save, edit, text }
 
 /// 캡처의 종류.
 enum CaptureKind { image, video, gif }
@@ -55,6 +56,7 @@ class CaptureItem {
     this.original,
     this.edit,
     this.revision = 0,
+    this.text,
   });
 
   final int id;
@@ -81,7 +83,27 @@ class CaptureItem {
   /// 편집 결과 파일 이름에 붙는 번호. 늘기만 한다 (같은 이름을 다시 쓰면 썸네일 캐시가 옛 그림을 보여 준다).
   final int revision;
 
+  /// 그림에서 읽은 글자. 글자 복사를 한 항목만 가진다. 그림을 편집하면 맞지 않을 수 있어 비운다.
+  final String? text;
+
   bool get isEdited => edit != null;
+
+  CaptureItem withText(String text) => CaptureItem(
+        id: id,
+        kind: kind,
+        path: path,
+        previewPath: previewPath,
+        width: width,
+        height: height,
+        shape: shape,
+        createdAt: createdAt,
+        duration: duration,
+        savedPath: savedPath,
+        original: original,
+        edit: edit,
+        revision: revision,
+        text: text,
+      );
 
   Map<String, Object?> toJson() => {
         'id': id,
@@ -97,6 +119,7 @@ class CaptureItem {
         if (original != null) 'original': original!.toJson(),
         if (edit != null) 'edit': edit!.toJson(),
         if (revision > 0) 'revision': revision,
+        if (text != null) 'text': text,
       };
 
   static CaptureItem fromJson(Map<String, Object?> json) => CaptureItem(
@@ -113,6 +136,7 @@ class CaptureItem {
         original: json['original'] == null ? null : OriginalImage.fromJson((json['original']! as Map).cast<String, Object?>()),
         edit: json['edit'] == null ? null : EditDocument.fromJson((json['edit']! as Map).cast<String, Object?>()),
         revision: json['revision'] as int? ?? 0,
+        text: json['text'] as String?,
       );
 }
 
@@ -141,6 +165,14 @@ class CaptureService {
     if (raw == null) return null;
     return VideoFrame(png: raw['png']! as Uint8List, width: raw['width']! as int, height: raw['height']! as int);
   }
+
+  /// 이미지에서 글자를 읽는다. OS에 들어 있는 인식기를 쓰므로 이미지가 기기 밖으로 나가지 않는다.
+  Future<RecognizedText> recognizeText(Uint8List png) async {
+    final raw = await _channel.invokeMapMethod<String, Object?>('recognizeText', {'png': png});
+    return RecognizedText.fromMap(raw ?? const {});
+  }
+
+  Future<void> copyText(String text) => Clipboard.setData(ClipboardData(text: text));
 
   Future<void> copyFile(String path) =>
       _channel.invokeMethod<void>('copyFile', {'path': path});

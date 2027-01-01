@@ -49,11 +49,13 @@ conventions-v1 — jejezz/application-release-templates (`conventions/README.md`
 - 되는 것(macOS): 전역 단축키 ⌥⇧S → 마우스가 있는 디스플레이를 얼린 화면 위에서 영역 선택(8개 앵커, 이동, 크기 배지, 사각형/원형 전환) → 복사 또는 저장(~/Pictures/Snapdock) → 독에 항목 추가. 독 모드는 항상 위 작은 창이며 썸네일 클릭 시 복사, 올리면 ✕, 우클릭 메뉴, S/M/L 크기 순환.
 - 창 선택(마우스 아래 창을 강조하고 클릭하면 가려진 부분까지 그 창만 캡처)과 화면 전체(툴바 단추)도 된다.
 - 영상·GIF 녹화(macOS): 영역이나 창을 고른 뒤 툴바의 영상/GIF 단추. 최대 길이는 설정에서 3~60초(기본 10초, `CaptureConfig.maxRecordingSeconds`, `ScreenRecorder.swift`), 화면 위쪽 알약에 카운트다운과 정지 단추, 단축키를 한 번 더 눌러도 멈춘다. MP4는 H.264, GIF는 15fps로 녹화한 MP4를 10fps·가로 720px 이하로 변환한다. 파일은 임시 폴더에 두고 저장하면 저장 폴더로 복사한다.
+- 글씨읽기(OCR): 영역이나 창을 고른 뒤 툴바의 "글씨읽기(OCR)", 또는 사진 썸네일의 우클릭 메뉴. OS 내장 인식기(macOS Vision, Windows.Media.Ocr)로 읽어 클립보드에 복사하고, 그림과 글을 한 항목으로 남긴다(`CaptureItem.text`, 편집하면 비운다). 펼친 창은 그림 밑에 글 두 줄과 복사 단추, 독은 모서리의 T 배지와 설명 줄로 보여 준다. 글 전체는 `lib/viewer/copied_text_view.dart`(읽기 전용). 클립보드 텍스트를 자동으로 모으지는 않는다(이유와 규격은 [`docs/OCR.md`](docs/OCR.md)).
 - 펼친 창 앱 바의 맨 왼쪽 단추가 "독으로 줄이기"이고(독 모드가 가장 쓸모 있어서), 캡처가 0개인 첫 화면에는 독 모드를 소개하는 짧은 설명과 같은 이름의 단추가 있다.
 - 펼친 창의 목록 위쪽 오른쪽에 "모두 지우기" 단추가 있다(확인 창을 한 번 거친다. 독과 목록에서만 지워지고 사용자 폴더에 저장한 파일은 그대로).
 - 설정 창(앱 바의 톱니, 정보 아이콘 바로 왼쪽): 왼쪽 구역 목록 + 오른쪽 내용(application-release-templates `conventions/settings.md`). 화면(테마·색 구성 6종·글자 크기 `text_scale`)과 언어는 앱 바 팝업이 아니라 이 창에서 고른다(`AppSettings`, 키 `theme_mode`·`theme_palette`·`text_scale`·`app_locale`). 앱 고유 구역: 일반, 단축키, 녹화 길이, 이미지(PNG·GIF) 저장 폴더, 영상(MP4) 저장 폴더, 스크린샷 정보. `lib/settings/capture_settings.dart`가 shared_preferences에 저장하고 시작할 때와 바뀔 때마다 채널 `configure`로 네이티브에 보낸다. 폴더가 비어 있으면 기본값 ~/Pictures/Snapdock, ~/Movies/Snapdock.
 - 독 완성도(macOS에서 확인 완료): 썸네일을 창 밖으로 끌면 OS 드래그로 넘어가 PNG/MP4/GIF 파일이 나간다(flutter_drag_out v0.5.0). 캡처는 앱 지원 폴더 `captures/`에 파일로 두고 `index.json`에 적어 앱을 다시 켜도 돌아온다(최대 30개, 넘치면 오래된 것부터). 독은 접어서 알약(손잡이·카메라·개수)으로 둘 수 있고 접힘 상태도 기억한다. 캡처 순간 영역이 0.16초 번쩍이고 썸네일은 커지며 들어온다.
 - 아직 없는 것: 썸네일이 캡처 영역에서 독으로 날아가는 효과(지금은 독 안에서 커지며 나타나기만 한다), 단축키 설정, Windows 멀티 모니터 확인(`docs/WINDOWS.md`).
+- 편집기의 글자 찾기(⌘F / Ctrl+F): 이미지 속 글자를 찾아 자리를 화면에 상자로 보여 준다(결과에는 들어가지 않는다)(`lib/editor/editor_find.dart`, [`docs/EDITOR.md`](docs/EDITOR.md)).
 - 이미지 편집기([`docs/EDITOR.md`](docs/EDITOR.md)): 캡처 툴바의 편집 단추, 썸네일 두 번 클릭·우클릭 메뉴로 연다. 90° 회전·좌우·상하 반전, 실행 취소, 저장 없이 Ctrl+C(⌘C) 복사, 완료(설정에 따라 클립보드에도 복사), 원본으로 되돌리기. 사각형·원·화살표·직선·펜·형광펜·번호 스티커·텍스트·모자이크·흐리게를 그리고 다시 고를 수 있다(도형은 원본 좌표로 `index.json`에 저장). "사본으로 추가"는 원본 항목을 두고 편집 결과를 새 항목으로 더한다. 자르기, 크기 조절, 확대·축소(`editor_viewport.dart`)도 된다. 같은 창을 바꿔 쓰고 닫으면 독·목록·트레이 중 들어온 곳으로 돌아간다(`lib/editor/`, `_HomeScreenState._openEditor`). Windows에서 확인했다(모자이크·흐리게·사본으로 추가는 확인 전). macOS는 아직 빌드하지 않았다.
 - 플레이어(4-1, 4-2, `lib/player/`): GIF와 MP4를 두 번 클릭·▶·우클릭 "재생"으로 연다. 편집기와 같은 창 전환(`_HomeScreenState._open`, `ViewerContent`). GIF는 직접 풀고(`gif_playback.dart`), MP4는 `video_player`(Windows는 `video_player_win`, Media Foundation)로 재생한다(`video_playback.dart`). 재생 속도(0.5×·1×·2×)도 된다. "이 장면을 이미지로"는 지금 장면을 원본 크기 PNG 항목으로 더한다(GIF는 Dart, MP4는 채널 `frameAt`: Windows `capture_frame.cpp`, macOS `AVAssetImageGenerator`). 이 기능은 Windows 실기 확인 전이다. Windows에서 확인했다. macOS는 아직 빌드하지 않았다.
 - 네이티브: `macos/Runner/CaptureOverlay.swift`(오버레이), `CaptureChannel.swift`(채널). Flutter: `lib/capture/`, `lib/dock/`.
@@ -68,7 +70,7 @@ conventions-v1 — jejezz/application-release-templates (`conventions/README.md`
 
 ## 남은 일
 
-- OCR 캡처(영역의 글자를 텍스트로 복사)를 만들기로 했다. 아직 구현 전이다. 결정 사항과 순서는 [`docs/OCR.md`](docs/OCR.md). 클립보드 텍스트를 자동으로 모아 독에 넣는 기능은 하지 않기로 했다(이유도 같은 문서에).
+- 글씨읽기(OCR)를 Windows에서 빌드하고 확인한다. 확인 목록은 [`docs/OCR.md`](docs/OCR.md).
 
 - 앱 아이콘의 소품 글리프는 임시 그림(`assets/icon/source_glyph.png`). 고양이는 그대로 두고 Icons8 글리프로 교체한다.
 - 멀티 모니터 확인은 macOS 개발 환경에 모니터가 하나뿐이라 미뤄 두었다. Windows에서 확인한다:

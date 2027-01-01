@@ -176,6 +176,12 @@ abstract final class AppIcons {
     IconData(0xe1d4, fontFamily: _family),
   );
 
+  /// `magnifyingGlass` · 글자 찾기
+  static const search = AppIconData(
+    IconData(0xe30d, fontFamily: _family),
+    IconData(0xe30c, fontFamily: _family),
+  );
+
   /// `minus` · 축소
   static const zoomOut = AppIconData(
     IconData(0xe32b, fontFamily: _family),

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../capture/capture_controller.dart';
 import '../capture/capture_service.dart';
+import '../capture/text_copy_message.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
@@ -39,6 +42,23 @@ class _DockViewState extends State<DockView> {
   /// 창 밖으로 나가지 못하는 툴팁 대신, 독 아래 한 줄에 올려 둔 것의 설명을 보여 준다.
   final _hint = ValueNotifier<String?>(null);
 
+  /// 글자 복사 결과. 잠깐 설명 줄(접었을 때는 알약 안)에 보여 준다.
+  final _notice = ValueNotifier<TextCopyNotice?>(null);
+  Timer? _noticeTimer;
+
+  void _onTextCopied() {
+    _notice.value = controller.textCopied.value;
+    _noticeTimer?.cancel();
+    final duration = _notice.value?.duration;
+    if (duration != null) _noticeTimer = Timer(duration, () => _notice.value = null);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    controller.textCopied.addListener(_onTextCopied);
+  }
+
   CaptureController get controller => widget.controller;
   DockSize get size => widget.size;
 
@@ -49,6 +69,9 @@ class _DockViewState extends State<DockView> {
 
   @override
   void dispose() {
+    controller.textCopied.removeListener(_onTextCopied);
+    _noticeTimer?.cancel();
+    _notice.dispose();
     _hint.dispose();
     super.dispose();
   }
@@ -164,21 +187,26 @@ class _DockViewState extends State<DockView> {
               ),
               SizedBox(
                 height: DockWindow.hintHeight,
-                child: ValueListenableBuilder<String?>(
-                  valueListenable: _hint,
-                  builder: (context, hint, _) => Align(
+                child: ListenableBuilder(
+                  listenable: Listenable.merge([_hint, _notice]),
+                  builder: (context, _) => Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: const EdgeInsets.only(left: 26),
-                      child: Text(
-                        hint ?? l10n.captureHotkeyHint(captureShortcutLabel),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: scheme.onSurfaceVariant,
+                      child: switch (_notice.value) {
+                        final notice? when notice.preview.isNotEmpty => _CopiedText(notice: notice, onDetails: controller.requestText),
+                        final notice => Text(
+                          notice != null
+                              ? textCopyMessage(l10n, notice.status)
+                              : _hint.value ?? l10n.captureHotkeyHint(captureShortcutLabel),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
+                      },
                     ),
                   ),
                 ),
@@ -218,28 +246,87 @@ extension on _DockViewState {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(AppRadius.chip),
                   onTap: widget.onToggleCollapsed,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const AppIcon(AppIcons.camera, size: 18),
-                      const SizedBox(width: 6),
-                      Text(
-                        '${controller.items.length}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(width: 4),
-                      AppIcon(
-                        AppIcons.chevronLeft,
-                        size: 18,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ],
+                  child: ValueListenableBuilder<TextCopyNotice?>(
+                    valueListenable: _notice,
+                    // 복사한 글이 있으면 잠깐 알약 전체를 그 글에 내준다.
+                    builder: (context, notice, content) =>
+                        notice != null && notice.preview.isNotEmpty ? _CopiedText(notice: notice, onDetails: controller.requestText) : content!,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        ValueListenableBuilder<TextCopyNotice?>(
+                          valueListenable: _notice,
+                          builder: (context, notice, _) => AppIcon(
+                            switch (notice?.status) {
+                              null => AppIcons.camera,
+                              TextCopyStatus.copied => AppIcons.check,
+                              _ => AppIcons.info,
+                            },
+                            size: 18,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          '${controller.items.length}',
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(width: 4),
+                        AppIcon(
+                          AppIcons.chevronLeft,
+                          size: 18,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// 독과 알약에서 방금 복사한 글: 체크와 글의 앞부분 한 줄. 자리가 좁아 문구 대신 체크로 복사를 알린다.
+class _CopiedText extends StatelessWidget {
+  const _CopiedText({required this.notice, required this.onDetails});
+
+  final TextCopyNotice notice;
+
+  /// 글 전체를 보여 준다.
+  final ValueChanged<String> onDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      label: AppLocalizations.of(context).textCopied,
+      child: Row(
+        children: [
+          AppIcon(AppIcons.check, size: 13, color: scheme.primary),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              notice.previewLine,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: scheme.onSurface),
+            ),
+          ),
+          InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.chip),
+            onTap: () => onDetails(notice.text),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                AppLocalizations.of(context).textDetails,
+                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: scheme.primary),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

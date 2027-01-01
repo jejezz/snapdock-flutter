@@ -223,6 +223,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get thumbCopied => 'Copied';
 
   @override
+  String get thumbReadText => 'Read text (OCR)';
+
+  @override
+  String get thumbCopyText => 'Copy the read text';
+
+  @override
+  String get thumbShowText => 'View the read text';
+
+  @override
+  String get textReading => 'Reading text…';
+
+  @override
+  String get textCopied => 'Text copied';
+
+  @override
+  String get textDetails => 'Details';
+
+  @override
+  String get textDetailsTitle => 'Text from the image';
+
+  @override
+  String get textNotFound => 'No text found';
+
+  @override
+  String get textKoreanMissing => 'Add Korean in Windows language settings';
+
+  @override
+  String get textFailed => 'Couldn\'t read the text';
+
+  @override
   String get thumbRemove => 'Remove';
 
   @override
@@ -656,6 +686,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get editorBackground => 'Background';
+
+  @override
+  String get editorFind => 'Find text';
+
+  @override
+  String get editorFindHint => 'Text to find';
+
+  @override
+  String editorFindCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches',
+      one: '1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get editorFindNone => 'No matches';
+
+  @override
+  String get editorFindClose => 'Close find';
 
   @override
   String get editorToolMosaic => 'Pixelate';

@@ -44,6 +44,7 @@ Dart 쪽은 [`lib/capture/capture_service.dart`](../lib/capture/capture_service.
 | `openPermissionSettings` | – | – | Windows는 아무것도 안 해도 된다 |
 | `captureRegion` | `shape`: `rect`/`circle`/`window`/`screen` | `null`(취소) 또는 맵 | 오버레이를 띄우고 사용자가 끝낼 때까지 기다린다. 녹화를 고르면 녹화가 끝날 때까지도 기다린다 |
 | `copyImage` | `png`: 바이트 | – | PNG를 클립보드에 |
+| `recognizeText` | `png` | 맵 | 글자를 읽는다: `lines`(각각 `text`, `words`: `text`, `x`, `y`, `width`, `height`), `koreanMissing`(Windows). 실패하면 `ocr_failed`. [`OCR.md`](OCR.md) |
 | `copyFile` | `path` | – | 파일을 클립보드에(영상·GIF) |
 | `saveImage` | `png` | 저장한 경로 또는 `null` | 이미지 폴더에 `Snapdock yyyy-MM-dd HH.mm.ss.png` |
 | `saveFile` | `path` | 저장한 경로 또는 `null` | GIF는 이미지 폴더, MP4는 영상 폴더로 복사 |

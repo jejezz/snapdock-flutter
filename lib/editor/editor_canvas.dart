@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -20,10 +21,16 @@ import 'editor_viewport.dart';
 /// 휠은 옮기기(Shift는 가로), Ctrl(⌘)+휠과 두 손가락 벌리기는 확대·축소,
 /// 가운데 단추 끌기와 Space+끌기는 옮기기.
 class EditorCanvas extends StatefulWidget {
-  const EditorCanvas({super.key, required this.editor, required this.viewport});
+  const EditorCanvas({super.key, required this.editor, required this.viewport, this.matches = const [], this.typing = false});
 
   final EditorController editor;
   final EditorViewport viewport;
+
+  /// 찾은 글자의 자리(원본 좌표). 화면에만 보이고 결과에는 들어가지 않는다.
+  final List<Rect> matches;
+
+  /// 찾기 칸에 쓰는 중이라 Space가 띄어쓰기인가.
+  final bool typing;
 
   /// 화면에서의 크기(논리 픽셀): 도형을 잡는 여유, 앵커를 잡는 반지름, 끌기로 보는 거리.
   static const tolerance = 6.0;
@@ -66,7 +73,7 @@ class _EditorCanvasState extends State<EditorCanvas> {
   /// Space를 누르고 있는 동안에는 손 모양으로 바꾼다. 키를 가로채지는 않는다.
   bool _onKey(KeyEvent event) {
     // 글자를 쓰는 중의 Space는 띄어쓰기다.
-    if (!editor.editingText && event.logicalKey == LogicalKeyboardKey.space && event is! KeyRepeatEvent) {
+    if (!editor.editingText && !widget.typing && event.logicalKey == LogicalKeyboardKey.space && event is! KeyRepeatEvent) {
       final down = event is KeyDownEvent;
       if (down != _space) setState(() => _space = down);
     }
@@ -213,6 +220,7 @@ class _EditorCanvasState extends State<EditorCanvas> {
                   document: editor.preview,
                   selected: editor.selected,
                   hidden: editor.hiddenShape,
+                  matches: crop == null ? widget.matches : const [],
                   crop: crop,
                   cropSize: editor.outputSize,
                   badgeStyle: (Theme.of(context).textTheme.bodySmall ?? const TextStyle()).copyWith(color: Colors.white),
@@ -342,23 +350,28 @@ class _TextOverlayState extends State<_TextOverlay> {
     final boxColor = shape.boxColor;
     // 그림이 글자를 그릴 때와 같은 안쪽 여백.
     final padding = boxColor == null ? EdgeInsets.zero : EdgeInsets.symmetric(horizontal: fontSize * 0.3, vertical: fontSize * 0.15);
-    return DecoratedBox(
-      decoration: BoxDecoration(color: boxColor, borderRadius: BorderRadius.circular(fontSize * 0.2)),
-      child: Padding(
-        padding: padding,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minWidth: fontSize * 0.6, maxWidth: widget.maxWidth),
-          child: IntrinsicWidth(
-            child: TextField(
-              controller: _controller,
-              autofocus: true,
-              maxLines: null,
-              style: style,
-              cursorColor: shape.textColor,
-              decoration: const InputDecoration.collapsed(hintText: null),
-              onChanged: widget.onChanged,
-              // 다른 곳을 누르면 쓰던 글자를 놓는다 (색·크기 단추를 누를 때도 그렇다).
-              onTapOutside: (_) => widget.onCommit(),
+    // 배경이 없으면 빈 칸도 쓸 자리로 보이게 넉넉히 둔다. 배경이 있으면 결과의 배경 크기와 맞아야 한다.
+    final minWidth = fontSize * (boxColor == null ? 4 : 0.6);
+    return CustomPaint(
+      foregroundPainter: const _TextBoxPainter(),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: boxColor, borderRadius: BorderRadius.circular(fontSize * 0.2)),
+        child: Padding(
+          padding: padding,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: math.min(minWidth, widget.maxWidth), maxWidth: widget.maxWidth),
+            child: IntrinsicWidth(
+              child: TextField(
+                controller: _controller,
+                autofocus: true,
+                maxLines: null,
+                style: style,
+                cursorColor: shape.textColor,
+                decoration: const InputDecoration.collapsed(hintText: null),
+                onChanged: widget.onChanged,
+                // 다른 곳을 누르면 쓰던 글자를 놓는다 (색·크기 단추를 누를 때도 그렇다).
+                onTapOutside: (_) => widget.onCommit(),
+              ),
             ),
           ),
         ),
@@ -437,12 +450,50 @@ Rect _onScreen(EditDocument document, Size source, Rect rect, double scale, Offs
       origin + document.toOutput(rect.bottomRight, source) * scale,
     );
 
+/// 글자 영역을 알리는 점선 상자. 글자에 붙지 않게 조금 바깥에 그리고, 어떤 그림 위에서도 보이게 흰 선을 깐다.
+void _paintTextBox(Canvas canvas, Rect text) {
+  const dash = 5.0, gap = 4.0;
+  final box = text.inflate(4);
+  final line = Paint()
+    ..color = Colors.white
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.5;
+  canvas.drawRect(box, line);
+  line.color = _DocumentPainter._blue;
+  for (final side in [
+    (box.topLeft, box.topRight),
+    (box.topRight, box.bottomRight),
+    (box.bottomRight, box.bottomLeft),
+    (box.bottomLeft, box.topLeft),
+  ]) {
+    final (from, to) = side;
+    final length = (to - from).distance;
+    if (length == 0) continue;
+    final step = (to - from) / length;
+    for (var at = 0.0; at < length; at += dash + gap) {
+      canvas.drawLine(from + step * at, from + step * math.min(at + dash, length), line);
+    }
+  }
+}
+
+/// 입력 칸 둘레의 점선 상자. 칸이 있는 동안에만 보이고 결과 이미지에는 들어가지 않는다.
+class _TextBoxPainter extends CustomPainter {
+  const _TextBoxPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) => _paintTextBox(canvas, Offset.zero & size);
+
+  @override
+  bool shouldRepaint(_TextBoxPainter oldDelegate) => false;
+}
+
 class _DocumentPainter extends CustomPainter {
   const _DocumentPainter({
     required this.source,
     required this.document,
     required this.selected,
     required this.hidden,
+    required this.matches,
     required this.crop,
     required this.cropSize,
     required this.badgeStyle,
@@ -465,6 +516,9 @@ class _DocumentPainter extends CustomPainter {
 
   /// 입력 칸이 대신 보여 주는 글자의 순번.
   final int? hidden;
+
+  /// 찾은 글자의 자리(원본 좌표).
+  final List<Rect> matches;
 
   /// 자르는 중이면 고른 영역(원본 좌표)과, 적용했을 때의 크기.
   final Rect? crop;
@@ -508,6 +562,22 @@ class _DocumentPainter extends CustomPainter {
     );
     canvas.restore();
 
+    for (final match in matches) {
+      final box = _onScreen(document, sourceSize, match, scale, origin).inflate(3);
+      // 어떤 그림 위에서도 보이게 흰 선을 깐다.
+      final line = Paint()
+        ..color = Colors.white
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3;
+      canvas.drawRect(box, line);
+      canvas.drawRect(
+        box,
+        line
+          ..color = _blue
+          ..strokeWidth = 1.5,
+      );
+    }
+
     // 앵커는 이미지 가장자리에서 잘리지 않게 자르기 밖에서, 확대와 무관한 크기로 그린다.
     final area = crop;
     if (area != null) _paintCrop(canvas, Offset.zero & image, _onScreen(document, sourceSize, area, scale, origin), size);
@@ -529,9 +599,8 @@ class _DocumentPainter extends CustomPainter {
       edge.strokeWidth = 1.5;
     }
     if (shape.kind == ShapeKind.text) {
-      // 글자는 앵커 대신 파란 테두리로 고른 것을 보여 준다. 이미지가 돌아가 있으면 상자도 함께 돈다.
-      final path = Path()..addPolygon([for (final p in shape.outline) onScreen(p)], true);
-      canvas.drawPath(path, edge);
+      // 글자는 앵커 대신 점선 상자로 고른 것을 보여 준다 (입력 칸과 같은 모양). 90° 단위로만 돌므로 늘 반듯한 사각형이다.
+      _paintTextBox(canvas, Rect.fromPoints(onScreen(shape.outline[0]), onScreen(shape.outline[2])));
     }
     if (shape.kind == ShapeKind.number) {
       // 번호 스티커는 앵커 대신 파란 고리로 고른 것을 보여 준다.
@@ -599,6 +668,7 @@ class _DocumentPainter extends CustomPainter {
       old.document != document ||
       old.selected != selected ||
       old.hidden != hidden ||
+      !listEquals(old.matches, matches) ||
       old.crop != crop ||
       old.cropSize != cropSize ||
       old.badgeStyle != badgeStyle ||

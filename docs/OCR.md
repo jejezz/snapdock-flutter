@@ -1,6 +1,6 @@
-# OCR 캡처 (계획)
+# OCR 캡처
 
-화면 영역의 글자를 텍스트로 뽑아 클립보드에 복사하는 기능. 아직 구현하지 않았다. 다른 PC에서 이어서 작업할 수 있도록 결정 사항과 순서를 적어 둔다.
+화면 영역의 글자를 텍스트로 뽑아 클립보드에 복사하는 기능. macOS와 Windows에 구현했다. macOS는 빌드와 인식기를 확인했고, **Windows는 아직 빌드도 하지 않았다**(macOS에서 코드만 썼다).
 
 ## 왜 OCR인가 (클립보드 텍스트 기록은 하지 않기로 함)
 
@@ -9,36 +9,33 @@
 
 ## 동작
 
-- 툴바에 "글자 복사" 단추를 추가한다(위치는 복사 앞이 자연스럽다. 최종 순서는 구현하면서 정한다).
-- 영역(또는 창)을 고른 뒤 누르면 그 이미지를 OCR해서 텍스트를 클립보드에 복사하고, 썸네일 체크와 같은 방식으로 완료를 알린다.
-- **독에 항목은 만들지 않는다.** 텍스트만 복사한다(독을 깔끔하게 유지). 항목으로 남길지는 쓰면서 다시 정한다.
+- 오버레이 툴바의 "글씨읽기(OCR)" 단추는 편집과 복사 사이에 있다. 사진 썸네일의 우클릭 메뉴에도 같은 항목이 있다.
+- 영역(또는 창)을 고른 뒤 누르면 그 이미지를 OCR해서 텍스트를 클립보드에 복사하고, 완료를 알린다. 복사한 글의 앞부분도 6초 동안 함께 보여 준다: 펼친 창은 스낵바에 세 줄까지, 독은 설명 줄에 한 줄, 알약은 안쪽에 몇 글자. 알림의 "자세히"를 누르면 글 전체를 읽기 전용으로 보여 주고(`lib/viewer/copied_text_view.dart`, 골라서 복사할 수는 있다), 닫으면 들어온 곳(독·펼친 창)으로 돌아간다. 0.4초 넘게 걸리면 "읽는 중"을 먼저 알린다(macOS는 처음 쓸 때 모델 준비에 몇 초 걸린다). 창이 트레이에 숨어 있으면 알림은 보이지 않는다.
+- **그림과 읽은 글을 한 항목으로 남긴다.** 처음에는 항목을 만들지 않았는데, 알림이 사라지면 같은 글을 다시 읽어야 해서 바꿨다. 글은 `index.json`의 `text`에 저장되어 앱을 다시 켜도 남고, 항목을 지우면 함께 없어진다. 이미 있던 그림을 우클릭으로 읽어도 그 항목에 붙는다.
+- 펼친 창은 그림 밑에 두 줄로 보여 준다(누르면 전체, 오른쪽 단추는 복사). 독은 썸네일이 작아서 모서리에 T 배지를 달고(누르면 전체), 썸네일에 올리면 아래 설명 줄에 글이 나온다. 우클릭 메뉴는 "읽은 글씨 복사"·"읽은 글씨 보기"로 바뀌고 다시 읽지 않는다.
+- 그림을 편집하거나 되돌리면 글이 맞지 않을 수 있어 비운다. 글을 찾지 못했거나, 읽지 못했거나, 한국어 구성 요소가 없으면 항목을 남기지 않는다.
 - 글자를 못 찾으면 복사하지 않고 "글자를 찾지 못했어요"를 알린다.
 
 ## 구현
 
-채널 `art.zoomon.snapdock/capture`에 메서드 `recognizeText`를 추가한다. 입력은 캡처한 영역(기존 캡처 경로 재사용), 출력은 문자열이다.
+채널 `art.zoomon.snapdock/capture`의 `recognizeText`. `captureRegion`이 `action: "text"`와 PNG를 돌려주면 Dart(`CaptureController.copyTextFrom`)가 그 PNG로 부른다. 출력은 줄과 낱말, 낱말마다 이미지 픽셀 좌표다(`lib/capture/recognized_text.dart`). 좌표는 편집기의 글자 찾기가 쓴다([`EDITOR.md`](EDITOR.md)).
 
-- **macOS**: Vision `VNRecognizeTextRequest`(`recognitionLevel = .accurate`, `recognitionLanguages`에 ko-KR, en-US 등). 구현은 `macos/Runner/CaptureChannel.swift` 옆에 `TextRecognizer.swift`로 둔다.
-- **Windows**: `Windows.Media.Ocr.OcrEngine`(C++/WinRT, 이미 쓰는 Windows.Graphics.Capture와 같은 방식). `windows/runner/`에 `text_recognizer.cpp`를 두고 `capture_channel.cpp`에서 호출한다. 사용자 프로필 언어(`TryCreateFromUserProfileLanguages`)로 엔진을 만들고, 없으면 설치된 언어 중에서 고른다.
-- Flutter 쪽은 `lib/capture/`에 채널 호출과 툴바 단추, 결과 알림만 추가한다. 문구는 l10n 파일에 넣는다.
+- **macOS**: Vision `VNRecognizeTextRequest`(`recognitionLevel = .accurate`, `recognitionLanguages`에 ko-KR, en-US 등). 구현은 `macos/Runner/CaptureChannel.swift` 옆에 `TextRecognizer.swift`로 둔다. 앱이 켜진 동안 Vision의 모델 캐시(`~/Library/Caches/<번들 ID>`)가 지워지면 앱을 다시 켤 때까지 인식이 실패하므로(`E5RT … Code 13`), 실패하면 CPU로 한 번 더 읽는다.
+- **Windows**: `Windows.Media.Ocr.OcrEngine`(C++/WinRT). `windows/runner/text_recognizer.cpp`를 `capture_channel.cpp`가 부른다. 사용자가 한국어를 쓰면 한국어 엔진(영어도 읽는다), 아니면 사용자 프로필 언어, 그것도 없으면 설치된 언어 중에서 고른다. 이 파일만 C++20으로 짓는다.
 
 ## 알려진 한계
 
-- Windows는 한국어 OCR이 **PC에 설치된 언어 팩**에 달려 있다. 팩이 없으면 한국어가 인식되지 않으므로, 이때는 "설정 > 시간 및 언어에서 한국어 팩을 설치하세요" 안내를 띄운다.
+- Windows는 한국어 OCR이 **PC에 설치된 언어 팩**에 달려 있다. 팩이 없으면 한국어가 인식되지 않으므로, 이때는 언어 설정에서 한국어를 추가하라고 안내한다(`koreanMissing`). 다른 언어로 읽은 글자가 있으면 복사는 한다.
 - 손글씨, 아주 작은 글자, 복잡한 배경은 정확도가 떨어진다. 세로쓰기와 표는 줄 순서가 어긋날 수 있다.
 - 줄바꿈은 인식된 줄 단위로 유지한다.
 
-## 작업 순서
-
-1. Windows: `recognizeText` 구현 → 영역 선택 → 글자 복사 → 클립보드 확인.
-2. Flutter 툴바 단추, 완료·실패 알림, l10n.
-3. macOS: Vision 구현 후 같은 흐름 확인.
-4. `CLAUDE.md`의 기능 범위·구현 현황에 반영하고 이 문서의 "계획" 표시를 지운다.
-
 ## 확인 목록
+
+macOS 인식기는 그린 이미지로 확인했다(영어, 한국어, 섞인 문장, 13px 글자, 원형, 글자 없음). 아래는 앱에서 단추를 눌러 확인할 것이다.
 
 - [ ] 영어 문장, 한국어 문장, 섞인 문장이 맞게 복사된다.
 - [ ] 원형 모드에서도 동작한다(바깥 투명 영역은 무시).
 - [ ] 글자 없는 영역은 복사하지 않고 안내한다.
 - [ ] 한국어 팩이 없는 Windows에서 안내가 뜬다.
 - [ ] 배율이 다른 모니터에서도 인식 결과가 같다.
+- [ ] Windows에서 빌드되고, 툴바에 단추와 아이콘이 제대로 보인다.

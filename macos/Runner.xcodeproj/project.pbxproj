@@ -32,6 +32,7 @@
 		52A60752A7B3DC0BED58DE80 /* Pods_RunnerTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1948210DCA9D6DE5F94DB299 /* Pods_RunnerTests.framework */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 		8823811160D2DA295388AA5E /* ScreenRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B9A5C753E6FBDEE3EF791C /* ScreenRecorder.swift */; };
+		C7A10C52E0D94B1F8A6E3D01 /* TextRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A10C52E0D94B1F8A6E3D02 /* TextRecognizer.swift */; };
 		AD02437B3DF7D862D87E9D08 /* CaptureChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF7AC765F582E37A4312B68F /* CaptureChannel.swift */; };
 /* End PBXBuildFile section */
 
@@ -95,6 +96,7 @@
 		869206DC40A96441667E39C9 /* Pods-RunnerTests.profile.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.profile.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.profile.xcconfig"; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		CCB9C5A80317BFE8C2034B42 /* Pods-Runner.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.debug.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"; sourceTree = "<group>"; };
+		C7A10C52E0D94B1F8A6E3D02 /* TextRecognizer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TextRecognizer.swift; sourceTree = "<group>"; };
 		EF7AC765F582E37A4312B68F /* CaptureChannel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CaptureChannel.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -193,6 +195,7 @@
 				33BA886A226E78AF003329D5 /* Configs */,
 				3639BE94A000774F31EEAC2C /* CaptureOverlay.swift */,
 				EF7AC765F582E37A4312B68F /* CaptureChannel.swift */,
+				C7A10C52E0D94B1F8A6E3D02 /* TextRecognizer.swift */,
 				49B9A5C753E6FBDEE3EF791C /* ScreenRecorder.swift */,
 			);
 			path = Runner;
@@ -461,6 +464,7 @@
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 				3DC9EE4A9D2400B16D71504D /* CaptureOverlay.swift in Sources */,
 				AD02437B3DF7D862D87E9D08 /* CaptureChannel.swift in Sources */,
+				C7A10C52E0D94B1F8A6E3D01 /* TextRecognizer.swift in Sources */,
 				8823811160D2DA295388AA5E /* ScreenRecorder.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

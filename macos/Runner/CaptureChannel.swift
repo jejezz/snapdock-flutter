@@ -11,6 +11,7 @@ import ServiceManagement
 ///   captureRegion {shape}  -> Map?    영역을 고르게 한다. 취소하면 null
 ///   copyImage {png}                   PNG를 클립보드에 넣는다
 ///   frameAt {path, ms} -> Map?        영상의 한 장면을 원본 크기 PNG로 ({png, width, height}). 못 뽑으면 null
+///   recognizeText {png} -> Map        글자를 읽는다 (TextRecognizer)
 enum CaptureChannel {
   static let name = "art.zoomon.snapdock/capture"
 
@@ -97,6 +98,20 @@ enum CaptureChannel {
           let frame = videoFrame(path: path, ms: ms)
           DispatchQueue.main.async { result(frame) }
         }
+      case "recognizeText":
+        guard let png = ((call.arguments as? [String: Any])?["png"] as? FlutterStandardTypedData)?.data else {
+          result(FlutterError(code: "bad_args", message: "png is required", details: nil))
+          return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let outcome = Result { try TextRecognizer.recognize(png: png) }
+          DispatchQueue.main.async {
+            switch outcome {
+            case .success(let map): result(map)
+            case .failure(let error): result(FlutterError(code: "ocr_failed", message: "\(error)", details: nil))
+            }
+          }
+        }
       case "copyImage":
         guard let args = call.arguments as? [String: Any], let png = (args["png"] as? FlutterStandardTypedData)?.data else {
           result(FlutterError(code: "bad_args", message: "png is required", details: nil))
@@ -135,8 +150,8 @@ enum CaptureChannel {
           copyToPasteboard(outcome.png)
         case .save:
           if let path = savePNG(outcome.png) { map["path"] = path }
-        case .edit:
-          break // 복사도 저장도 하지 않는다. 편집기가 PNG를 이어받는다.
+        case .edit, .text:
+          break // 복사도 저장도 하지 않는다. Dart가 PNG를 이어받는다 (편집기, 글자 인식).
         }
       } else {
         map["path"] = outcome.path
